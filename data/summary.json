@@ -1003,6 +1003,18 @@
         "a_avg": 60.12,
         "b_avg": 56.98,
         "delta_pct": -5.22
+      },
+      {
+        "name": "PR #47 Qwen4 MTP spec (default): main vs Metal Q8/KQ/MoE opt",
+        "a_avg": 125.74,
+        "b_avg": 136.22,
+        "delta_pct": 8.33
+      },
+      {
+        "name": "PR #47 Qwen4 M=8 verify: main vs Metal Q8/KQ/MoE opt",
+        "a_avg": 240.03,
+        "b_avg": 258.14,
+        "delta_pct": 7.54
       }
     ],
     "multislot": [
@@ -1292,6 +1304,12 @@
       "url": "https://github.com/lunaroute/lunatic-local/pull/44",
       "branch": "fix/serve-context-overflow",
       "title": "Return clean HTTP 400 when prompt_tokens > max_model_len + Inkling/Engine bounds guards"
+    },
+    {
+      "number": 47,
+      "url": "https://github.com/lunaroute/lunatic-local/pull/47",
+      "branch": "perf/metal-m4-gemv-opt",
+      "title": "Optimize Metal 4 Q8/KQ/MoE GEMV (+8.3% Qwen4 spec 125.7 -> 136.2 tok/s, +7.5% M=8, -27.2% gemv_q8) + fix L4T odd n_blocks & Inkling 1.5 GiB prefix-cache bugs"
     }
   ]
 }

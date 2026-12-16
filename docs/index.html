@@ -683,11 +683,11 @@ const TOUR_STOPS = [
     viewLabel: "3D Silicon Bandwidth Roof",
     camera: { theta: 0.48, phi: 1.02, radius: 16.2 },
     title: "Stop 5: The Unclaimed Speed Waiting on 40 GPU Cores",
-    desc: "Raw hardware roof checks showed Q6_K GEMV hitting 348.0 GB/s (82.3% of M4 Max's 422.9 GB/s DRAM ceiling) and Q8_0 hitting 332.7 GB/s (78.7%). Yet IQ4_XS stalled at 116.9 GB/s (27.6%) and NVFP4 at 97.4 GB/s (23.0%). Why? On a 10-core 96 GB/s base M4, 117 GB/s saturates DRAM and hides the ceiling—leaving major upside on Max/Ultra silicon.",
+    desc: "Raw hardware roof checks showed Q6_K GEMV hitting 348.0 GB/s (82.3% of M4 Max's 422.9 GB/s DRAM ceiling) while IQ4_XS stalled at 116.9 GB/s (27.6%) and NVFP4 at 97.4 GB/s (23.0%). Using that map, PR #47 tuned Q8 40-core dispatch & SLM, added a K=256 half-warp Q6_K path, and shrunk MoE SLM—delivering +8.3% Qwen 4 default MTP decode (125.7 → 136.2 tok/s), +7.5% M=8 verify (-27.2% gemv_q8, -13.8% kq_dense), plus odd-n_blocks & 1.5 GiB prefix-cache fixes.",
     metrics: [
-      { label: "Q6_K: 348.0 GB/s (82.3% roof)", cls: "emerald" },
-      { label: "IQ4_XS: 116.9 GB/s (27.6% roof)", cls: "magenta" },
-      { label: "BM=64, BN=128: 12.63 TFLOPS prefill", cls: "gold" }
+      { label: "PR #47: +8.3% Qwen4 spec (136.2 t/s)", cls: "emerald" },
+      { label: "gemv_q8 -27.2% • kq_dense -13.8%", cls: "gold" },
+      { label: "Raw IQ4_XS roof: 116.9 GB/s (27.6%)", cls: "magenta" }
     ],
     showCaveat: false
   },
@@ -699,11 +699,11 @@ const TOUR_STOPS = [
     viewLabel: "3D Speed Arena",
     camera: { theta: -0.45, phi: 1.0, radius: 18.0 },
     title: "Stop 6: What to Actually Run on a 128 GB M4 Max",
-    desc: "Run lunatic-local with Swift Qwen 4 35B A3B (IQ4_XS) as your daily driver, symlink the shared 11.52 GB PLE shard to keep base Qwen 4 handy for 200K+ contexts, build the zero-copy .qsc sidecar once, and enable exact MTP verify (QWEN4_EXACT_VERIFY=1 + LUNATIC_MTL_MATH=safe, +16.5% decode) with --slots 8 and SJF queueing.",
+    desc: "Run lunatic-local with Swift Qwen 4 35B A3B (IQ4_XS) as your daily driver, symlink the shared 11.52 GB PLE shard to keep base Qwen 4 handy for 200K+ contexts, build the zero-copy .qsc sidecar once, and enable exact MTP verify (QWEN4_EXACT_VERIFY=1 + LUNATIC_MTL_MATH=safe, +16.5% decode) with --slots 8 and SJF queueing. PR #47 stacks another +8.3% default MTP decode and lifts Inkling's 1.5 GiB prefix-cache ceiling.",
     metrics: [
       { label: "Exact Verify MTP: +16.48% decode", cls: "emerald" },
-      { label: "v0.4.10 MoE Tiles: +19.54% prefill", cls: "" },
-      { label: "3 Upstream PRs (#42, #43, #44)", cls: "gold" }
+      { label: "PR #47 M4 Opt: +8.3% default spec", cls: "emerald" },
+      { label: "4 Upstream PRs (#42, #43, #44, #47)", cls: "gold" }
     ],
     showCaveat: false
   }
