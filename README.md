@@ -28,7 +28,7 @@ Read https://earino.github.io/lunatic-m4-experiment/BENCHMARK_COMPANION.md, step
 | **Server** | [`lunatic-local`](https://github.com/lunaroute/lunatic-local) (Metal 4) | Beats `llama.cpp 1.1.1` (`1.15×–1.82×` on Qwen 4 / Swift Qwen 4, `4.6×–5.3×` on Inkling plain), `48/50` HumanEval+ parity, `--slots 8` drops 8-agent return TTFT `13.54 s → 0.14 s` (**`96×`**), and [PR #47](https://github.com/lunaroute/lunatic-local/pull/47) adds `+8.3%` Qwen 4 MTP decode (`+7.5%` M=8 verify). |
 | **Daily Driver Model** | **Swift Qwen 4 35B A3B** | Won AIME 2025 (`76.7%`) and LiveCodeBench v6 (`40.0%`), cut thinking tokens `9%–21%`, and hits `91.3–127.0 tok/s`. |
 | **Long-Context & Science Sibling** | **Qwen 4 35B A3B** *(symlink shared `11.52 GB` PLE)* | `0 GB` extra PLE cost on disk; `76.3%` GPQA Diamond, `78.0%` HumanEval+, and `4/4` RULER needles out to **`215.7K`** (`229 ms` cached Turn-2 TTFT). |
-| **Ultra-Concise Short Coder** | **Inkling 2 Mini** + DSpark | Solved HumanEval+ (`75.6%` Plus) in **`215` avg tokens / `7.03 s`**; hits **`128.55 tok/s`** (`87.1%` accept) once [PR #43](https://github.com/lunaroute/lunatic-local/pull/43) merges. |
+| **Ultra-Concise Short Coder** | **Inkling 2 Mini** + DSpark | Solved HumanEval+ (`75.6%` Plus) in **`215` avg tokens / `7.03 s`**; hits **`128.55 tok/s`** (`87.1%` accept) once [PR #43](https://github.com/lunaroute/lunatic-local/pull/43) merges, and [PR #47](https://github.com/lunaroute/lunatic-local/pull/47) fixes its `1.5 GiB` Turn-2 prefix-cache cap at long context. |
 
 ---
 
@@ -47,3 +47,5 @@ Testing at this scale uncovered several real Metal 4 / server bugs and high-impa
 - **[PR #43](https://github.com/lunaroute/lunatic-local/pull/43):** Fixed `gemv_kq.metal` `SH_SB` shared-memory overflow at `M = 3` (took Inkling 2 Mini DSpark from `0%` accept / `~55 tok/s` / `3/5` parity to **`87.1%` accept / `128.55 tok/s` / `5/5` parity**).
 - **[PR #44](https://github.com/lunaroute/lunatic-local/pull/44):** Clean HTTP 400 validation when `prompt_tokens > max_model_len` + Engine/Inkling bounds guards.
 - **[PR #47](https://github.com/lunaroute/lunatic-local/pull/47):** Metal 4 Q8/KQ/MoE GEMV optimizations (**`+8.3%`** Qwen 4 default MTP decode `125.7 → 136.2 tok/s`, **`+7.5%`** M=8 verify, **`-27.2%`** `gemv_q8`, **`-13.8%`** `kq_dense`) plus fixes for `gemv_l4t.metal` odd `n_blocks` truncation, Inkling's `1.5 GiB` prefix-cache cap, and latent SLM OOB guards.
+
+**Bottom line:** Once PRs `#43`, `#44`, and `#47` merge, no unfixed speed bugs remain on any of the three models (`IQ4_XS` hits `436.5 GB/s` warm)—remaining limits are purely architectural (dispatch fusion across 1,142 ops/tok on Qwen 4; dense KV scans past 100K on Inkling).

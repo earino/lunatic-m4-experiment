@@ -61,7 +61,7 @@ Deliver **one crisp, honest caveat block right at the start** of the conversatio
     - Won **LiveCodeBench v6** at **`40.0%` (24/60)** vs Qwen 4's `38.3%` (`23/60`) and Inkling's `33.3%` (`20/60`), running **`91.0 tok/s`** daytime.
     - Stayed within ~2 points on **HumanEval+** (`76.2%` vs `78.0%`, `-21%` thinking tokens) and **GPQA Diamond** (`74.2%` vs `76.3%`, `-9%` thinking tokens).
   - **Base Qwen 4's niche:** Still king if you want max graduate science recall (**`76.3%`** GPQA Diamond) or massive context—on RULER multi-needle retrieval it hit **`4/4` needles out to `215.7K` tokens** (`1,088 tok/s` prefill, `69.8 tok/s` decode, **`229 ms`** Turn-2 cached TTFT).
-  - **Inkling 2 Mini's surprise:** On HumanEval+, it hit **`75.6%` Plus** (`90.9%` base) using only **`215.0` average tokens** (`7.03 s`/problem)—literally a quarter of Qwen 4's token budget. Just keep it away from 100K+ context (`10.7 tok/s` decode and a Turn-2 cache miss at `112.9K`).
+  - **Inkling 2 Mini's surprise:** On HumanEval+, it hit **`75.6%` Plus** (`90.9%` base) using only **`215.0` average tokens** (`7.03 s`/problem)—literally a quarter of Qwen 4's token budget. Just keep it away from `100K+` context: its dense full-attention KV scan naturally drops decode to `10.7 tok/s` at `112.9K` *(while the Turn-2 cache miss we measured there was a `1.5 GiB` cap bug fixed in PR `#47`)*.
 
 ### Stop 3 — Why `lunatic-local` Wins Here (and the `96×` `--slots 8` Cliff)
 - **3D View:** `https://earino.github.io/lunatic-m4-experiment/#stop=arena` *(3D Speed & Workload Arena)*
@@ -95,6 +95,10 @@ Deliver **one crisp, honest caveat block right at the start** of the conversatio
     - **Qwen 4 `M=8` verify:** **`+7.5%`** step throughput (`33.33 → 31.00 ms` / `240.03 → 258.14 tok/s`), led by **`gemv_q8` `-27.2%`** (`8.14 → 5.92 ms`), **`kq_dense` `-13.8%`** (`6.37 → 5.49 ms`), and **`exps_down` `-2.4%`** (`5.32 → 5.19 ms`).
     - **Swift Qwen 4 default MTP decode:** **`+3.5%`** (`121.16 → 125.38 tok/s`) while flipping `parity=false → parity=true`.
     - **What PR #47 actually changed:** Kept zero-SLM `ONE_ROW` `Q8` dispatch for `rows <= 512` across all `m` (instead of starving 40 cores down to 16–64 K-tiled workgroups in default mode) + bit-exact `TWO_ROWS` for `rows >= 1024`, added a 16-lane half-warp `Q6_K K=256` path (`0%` idle lanes across all 80 HC projections/token), sized `Q4_K` MoE SLM at `10.0 KiB` (3 WGs/core at `M=8`) + WG-level `sh_sum`, fixed `gemv_l4t.metal` silently truncating the trailing 256-elem block on odd `n_blocks`, fixed Inkling's hardcoded `1.5 GiB` prefix-cache cap (now `max_mem_alloc_size / 12` clamped `[1.5 GiB, 8 GiB]` + pre-readback estimate check), and patched two latent SLM out-of-bounds bugs (`gemv_kq` `M=3` with `SPEC_5=0` and `gemv_q8` `M=1, ONE_ROW=0, K>8192`). *(In GEMM prefill, `BM=64, BN=128` also beat `BN=64` on 40 cores: `12.63` vs `11.10 TFLOPS`.)*
+  - **Bottom line — bugs vs. physics:** With PRs `#43`, `#44`, and `#47`, **no unfixed speed bugs remain on any of the three models** (Qwen 4, Swift Qwen 4, or Inkling 2 Mini):
+    - `IQ4_XS` (`436.5 GB/s`) and `NVFP4` (`395.1 GB/s`) already saturate M4 Max DRAM when warm.
+    - Both real speed bugs we hit were on **Inkling 2 Mini** and are already fixed: DSpark `M=3` `SH_SB` overflow (**PR `#43`** → `128.55 tok/s`) and the `1.5 GiB` Turn-2 cache drop at `112.9K` (**PR `#47`**).
+    - Remaining limits are purely architectural, not bugs: Inkling's dense full-attention KV scan slows to `10.7 tok/s` past `100K`, and 40-layer Qwen 4 / Swift Qwen 4 net `~243–250 GB/s` across `1,142` sequential Metal dispatches per token (next frontier = kernel fusion / wider drafting).
 
 ### Stop 6 — Your Takeaway Recipe (What to Actually Run)
 - **3D View:** `https://earino.github.io/lunatic-m4-experiment/#stop=recipe` *(3D Speed Arena + Full Recipe Card)*
@@ -209,7 +213,7 @@ Use only these verified numbers when answering questions.
 | Swift Qwen 4 35B A3B | 113,072 | 4/4 | 1,163.1 t/s | 73.68 t/s | 173.9 ms (`113,104` cached) |
 | Inkling 2 Mini | 4,178 | 4/4 | 605.5 t/s | 48.84 t/s | 425.8 ms (`4,096` cached) |
 | Inkling 2 Mini | 31,793 | 4/4 | 447.4 t/s | 25.88 t/s | 619.3 ms (`31,744` cached) |
-| Inkling 2 Mini | 112,921 | 4/4 | 229.3 t/s | 10.67 t/s | 503,149.3 ms (`0` cached miss) |
+| Inkling 2 Mini | 112,921 | 4/4 | 229.3 t/s | 10.67 t/s | 503,149.3 ms (`0` cached miss *(1.5 GiB cap bug fixed in PR #47)*) |
 
 - **Multi-Slot Interleaved Agent Loops (Swift Qwen 4, 8 agents × 3 rounds):**
   - `slots1_fifo`: Turn-1 median TTFT `11.77 s`, Return median TTFT **`13.54 s`** (`15.14 s` worst), `0/16` cached returns, burst walls `[8.55, 22.07, 49.48, 35.54, 62.90] s`.
