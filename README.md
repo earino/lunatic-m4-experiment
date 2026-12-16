@@ -18,6 +18,7 @@ Read https://earino.github.io/lunatic-m4-experiment/BENCHMARK_COMPANION.md, step
    *(Has 1-click **"⚡ Copy 1-Line URL Prompt"** and **"📋 Copy Full .md"** buttons right in the top bar, plus 6 deep-linked 3D tour stops.)*
 2. **Offline / Non-Browsing AI Fallback:** **[`BENCHMARK_COMPANION.md`](https://github.com/earino/lunatic-m4-experiment/blob/main/BENCHMARK_COMPANION.md)** ([Raw Markdown](https://raw.githubusercontent.com/earino/lunatic-m4-experiment/main/BENCHMARK_COMPANION.md))
    If a chat or local model doesn't have URL fetching enabled, paste or upload this single file directly—all verified numbers are embedded inside so it won't hallucinate.
+3. **`lunatic-local` Inference Server:** **[`lunaroute/lunatic-local`](https://github.com/lunaroute/lunatic-local)** — The Rust + Metal 4 server behind the benchmarks and upstream PRs below.
 
 ---
 
@@ -40,7 +41,7 @@ Read https://earino.github.io/lunatic-m4-experiment/BENCHMARK_COMPANION.md, step
 - [`data/problems.jsonl`](data/problems.jsonl) — All **1,356** individual graded problem records (model, benchmark, `problem_id`, `passed`, token counts, TTFT, wall time, `tok/s`) ready to slice in Python or a coding agent.
 - [`charts/`](charts/) — 4 high-res static PNG charts (`pareto_tokens.png`, `pareto_time.png`, `systems_speed.png`, `ablations_m4max.png`).
 
-### Upstream Contributions to `lunaroute/lunatic-local`
+### Upstream Contributions to [`lunaroute/lunatic-local`](https://github.com/lunaroute/lunatic-local)
 
 Testing at this scale uncovered several real Metal 4 / server bugs and high-impact M4 Max optimizations, producing four PRs:
 - **[PR #42](https://github.com/lunaroute/lunatic-local/pull/42):** M4 Max 128 GB recipe & full benchmark report.

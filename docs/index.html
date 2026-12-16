@@ -443,7 +443,7 @@
     <div class="brand">
       <div class="pulse-dot"></div>
       <div>
-        <div class="title-main">Apple M4 Max 128 GB × <span style="color:var(--cyan)">lunatic-local</span> Metal 4 Observatory</div>
+        <div class="title-main">Apple M4 Max 128 GB × <a href="https://github.com/lunaroute/lunatic-local" target="_blank" rel="noopener" style="color:var(--cyan);text-decoration:none;border-bottom:1px dashed rgba(56,189,248,0.5);">lunatic-local</a> Metal 4 Observatory</div>
         <div class="title-sub">1,356 Graded Frontier Evals • Systems vs llama.cpp 1.1.1 • Kernel Roofs &amp; 4 Upstream PRs</div>
       </div>
     </div>
@@ -451,7 +451,8 @@
       <button class="action-btn" id="btn-copy-oneliner">⚡ Copy 1-Line URL Prompt</button>
       <button class="action-btn secondary" id="btn-copy-companion">📋 Copy Full .md</button>
       <a class="action-btn secondary" href="./BENCHMARK_COMPANION.md" target="_blank" rel="noopener">Read Companion .md</a>
-      <a class="action-btn secondary" href="https://github.com/earino/lunatic-m4-experiment" target="_blank" rel="noopener">GitHub Repo &amp; Raw Data ↗</a>
+      <a class="action-btn secondary" href="https://github.com/lunaroute/lunatic-local" target="_blank" rel="noopener">lunatic-local ↗</a>
+      <a class="action-btn secondary" href="https://github.com/earino/lunatic-m4-experiment" target="_blank" rel="noopener">Benchmark Data ↗</a>
     </div>
   </div>
 
@@ -566,16 +567,19 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span>M4 Max Takeaway Recipe &amp; Upstream PRs</span><span class="mono">macOS 27.2</span></div>
+      <div class="card-title"><span>M4 Max Takeaway Recipe &amp; Upstream PRs</span><a class="mono" href="https://github.com/lunaroute/lunatic-local" target="_blank" rel="noopener">lunaroute/lunatic-local ↗</a></div>
       <div style="font-size:0.81rem; color:#cbd5e1; line-height:1.45;">
-        Run <strong>Swift Qwen 4 35B A3B (IQ4_XS)</strong> daily; symlink the identical <code>11.52 GB</code> Engram PLE shard to keep base Qwen 4 on disk for free:
+        Run <strong>Swift Qwen 4 35B A3B (IQ4_XS)</strong> on <a href="https://github.com/lunaroute/lunatic-local" target="_blank" rel="noopener">lunatic-local</a> daily; symlink the identical <code>11.52 GB</code> Engram PLE shard to keep base Qwen 4 on disk for free:
       </div>
       <div class="code-block mono" id="recipe-cmd">lunatic-local sidecar build Swift-Qwen4-35B-A3B-IQ4_XS-00001-of-00002.gguf
 
 QWEN4_EXACT_VERIFY=1 LUNATIC_MTL_MATH=safe LUNATIC_QUEUE=sjf \
 lunatic-local serve Swift-Qwen4-35B-A3B-IQ4_XS-00001-of-00002.gguf \
   --slots 8 --ctx 131072</div>
-      <button class="btn" id="btn-copy-recipe" style="margin-bottom:10px;">Copy Launch Command</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="btn" id="btn-copy-recipe">Copy Launch Command</button>
+        <a class="btn" href="https://github.com/lunaroute/lunatic-local" target="_blank" rel="noopener" style="text-decoration:none;">Get lunatic-local ↗</a>
+      </div>
       <div id="prs-panel" style="font-size:0.79rem; line-height:1.5;"></div>
     </div>
   </div>
