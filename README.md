@@ -8,10 +8,16 @@ Since people don't love pretending LLM text generation is human writing—and I 
 
 ### Start Here
 
+**Fastest way (1-line prompt in any AI that can read URLs):**
+
+```text
+Read https://earino.github.io/lunatic-m4-experiment/BENCHMARK_COMPANION.md, step into that experiment companion persona, and let's talk about this M4 Max benchmark!
+```
+
 1. **Interactive 3D Observatory (Zero Install):** **[https://earino.github.io/lunatic-m4-experiment/](https://earino.github.io/lunatic-m4-experiment/)**
-   *(Has a 1-click **"Copy AI Companion Prompt"** button right in the top bar, plus 6 deep-linked 3D tour stops.)*
-2. **Self-Contained AI Companion Prompt:** **[`BENCHMARK_COMPANION.md`](https://github.com/earino/lunatic-m4-experiment/blob/main/BENCHMARK_COMPANION.md)** ([Raw Markdown](https://raw.githubusercontent.com/earino/lunatic-m4-experiment/main/BENCHMARK_COMPANION.md))
-   Paste or upload this single file into Claude, ChatGPT, Gemini, Antigravity, or a local model. All verified data is embedded right inside so it won't hallucinate or fail web fetches.
+   *(Has 1-click **"⚡ Copy 1-Line URL Prompt"** and **"📋 Copy Full .md"** buttons right in the top bar, plus 6 deep-linked 3D tour stops.)*
+2. **Offline / Non-Browsing AI Fallback:** **[`BENCHMARK_COMPANION.md`](https://github.com/earino/lunatic-m4-experiment/blob/main/BENCHMARK_COMPANION.md)** ([Raw Markdown](https://raw.githubusercontent.com/earino/lunatic-m4-experiment/main/BENCHMARK_COMPANION.md))
+   If a chat or local model doesn't have URL fetching enabled, paste or upload this single file directly—all verified numbers are embedded inside so it won't hallucinate.
 
 ---
 
