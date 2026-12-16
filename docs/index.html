@@ -30,7 +30,8 @@
   a:hover { text-decoration: underline; }
   .mono { font-family: "SF Mono", "JetBrains Mono", Menlo, monospace; }
   .shell {
-    max-width: 1720px;
+    width: 100%;
+    max-width: 1680px;
     margin: 0 auto;
     padding: 16px 20px 36px;
     display: flex;
@@ -103,11 +104,11 @@
 
   .stepper {
     display: grid;
-    grid-template-columns: repeat(6, minmax(120px, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
   }
-  @media (max-width: 1100px) { .stepper { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 650px) { .stepper { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 900px) { .stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .step-card {
     padding: 10px 12px;
     border-radius: 10px;
@@ -133,10 +134,11 @@
 
   .hero-grid {
     display: grid;
-    grid-template-columns: 1.02fr 1.48fr;
+    grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.58fr);
     gap: 14px;
+    align-items: stretch;
   }
-  @media (max-width: 1150px) { .hero-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
 
   .card {
     background: var(--panel);
@@ -144,7 +146,9 @@
     border-radius: 14px;
     padding: 16px 18px;
     backdrop-filter: blur(12px);
+    min-width: 0;
   }
+  .hero-grid > *, .mid-grid > *, .bot-grid > *, .charts-grid > * { min-width: 0; }
   .card-title {
     font-size: 0.77rem;
     text-transform: uppercase;
@@ -260,32 +264,32 @@
     position: relative;
     padding: 0;
     overflow: hidden;
-    min-height: 455px;
     display: flex;
     flex-direction: column;
   }
-  #three-canvas-wrap {
-    position: relative;
-    width: 100%;
-    height: 455px;
-    cursor: grab;
-  }
-  #three-canvas-wrap:active { cursor: grabbing; }
-  .stage-overlay-top {
-    position: absolute;
-    top: 12px; left: 14px; right: 14px;
+  .stage-header {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    pointer-events: none;
+    padding: 10px 14px;
+    background: rgba(7, 11, 20, 0.62);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
     z-index: 5;
   }
-  .stage-controls { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stage-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+  #three-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 500px;
+    cursor: grab;
+    touch-action: none;
+  }
+  #three-canvas-wrap:active { cursor: grabbing; }
   .stage-overlay-bottom {
     position: absolute;
-    bottom: 10px; left: 14px; right: 14px;
+    bottom: 10px; left: 12px; right: 12px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -294,7 +298,7 @@
     z-index: 5;
     font-size: 0.74rem;
     color: #cbd5e1;
-    background: rgba(7, 11, 20, 0.72);
+    background: rgba(7, 11, 20, 0.74);
     padding: 7px 11px;
     border-radius: 9px;
     border: 1px solid rgba(255,255,255,0.08);
@@ -303,10 +307,10 @@
 
   .mid-grid {
     display: grid;
-    grid-template-columns: 1.35fr 1fr;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
     gap: 14px;
   }
-  @media (max-width: 1150px) { .mid-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 960px) { .mid-grid { grid-template-columns: 1fr; } }
 
   table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
   th {
@@ -336,10 +340,11 @@
   }
   .bot-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
-  @media (max-width: 1150px) { .bot-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 1040px) { .bot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .bot-grid { grid-template-columns: 1fr; } }
 
   .stat-row {
     display: grid;
@@ -372,6 +377,7 @@
     padding: 10px 12px;
     font-size: 0.76rem;
     line-height: 1.5;
+    max-width: 100%;
     overflow-x: auto;
     color: #dbeafe;
     white-space: pre;
@@ -379,11 +385,23 @@
   }
   .charts-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
   }
-  @media (max-width: 1150px) { .charts-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 650px) { .charts-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .charts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .charts-grid { grid-template-columns: 1fr; } }
+
+  @media (max-width: 700px) {
+    .shell { padding: 10px 12px 28px; gap: 10px; }
+    .topbar { padding: 12px; }
+    .card { padding: 12px 13px; }
+    .stage-card { padding: 0; }
+    .title-main { font-size: 1.05rem; }
+    .now-title { font-size: 1.12rem; }
+    #stage-hud { display: none; }
+    #three-canvas-wrap { height: 320px; }
+    .stage-overlay-bottom { font-size: 0.68rem; padding: 6px 9px; }
+  }
   .chart-thumb {
     border-radius: 10px;
     overflow: hidden;
@@ -469,7 +487,7 @@
     </div>
 
     <div class="card stage-card">
-      <div class="stage-overlay-top">
+      <div class="stage-header">
         <div class="stage-controls">
           <button class="btn active" id="btn-view-pipeline">M4 Max Pipeline</button>
           <button class="btn" id="btn-view-pareto">3D Pareto</button>
@@ -478,10 +496,11 @@
           <button class="btn" id="btn-view-silicon">Silicon Roof</button>
           <button class="btn" id="btn-autorotate">Orbit: ON</button>
         </div>
-        <div class="pill mono" id="stage-hud" style="pointer-events:none;">40 GPU Cores • 422.9 GB/s Roof</div>
+        <div class="pill mono" id="stage-hud">40 GPU Cores • 422.9 GB/s Roof</div>
       </div>
-      <div id="three-canvas-wrap"></div>
-      <div class="stage-overlay-bottom" id="stage-legend"></div>
+      <div id="three-canvas-wrap">
+        <div class="stage-overlay-bottom" id="stage-legend"></div>
+      </div>
     </div>
   </div>
 
@@ -754,11 +773,51 @@ wrap.addEventListener("wheel", e => {
   orbitRadius = Math.max(8, Math.min(30, orbitRadius + e.deltaY * 0.015));
 }, { passive: false });
 
-window.addEventListener("resize", () => {
-  camera.aspect = wrap.clientWidth / wrap.clientHeight;
+// Touch drag orbit + 2-finger pinch zoom for phones & tablets
+let lastPinchDist = null;
+wrap.addEventListener("touchstart", e => {
+  cameraLerpActive = false;
+  if (e.touches.length === 1) {
+    isDragging = true;
+    lastX = e.touches[0].clientX;
+    lastY = e.touches[0].clientY;
+    lastPinchDist = null;
+  } else if (e.touches.length === 2) {
+    isDragging = false;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastPinchDist = Math.hypot(dx, dy);
+  }
+}, { passive: true });
+wrap.addEventListener("touchmove", e => {
+  if (e.touches.length === 1 && isDragging) {
+    e.preventDefault();
+    orbitTheta -= (e.touches[0].clientX - lastX) * 0.008;
+    orbitPhi = Math.max(0.25, Math.min(1.45, orbitPhi - (e.touches[0].clientY - lastY) * 0.008));
+    lastX = e.touches[0].clientX;
+    lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 2 && lastPinchDist !== null) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    orbitRadius = Math.max(8, Math.min(30, orbitRadius - (dist - lastPinchDist) * 0.035));
+    lastPinchDist = dist;
+  }
+}, { passive: false });
+wrap.addEventListener("touchend", () => { isDragging = false; lastPinchDist = null; });
+
+function resizeRenderer() {
+  const w = wrap.clientWidth || 320;
+  const h = wrap.clientHeight || 320;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
-});
+  renderer.setSize(w, h);
+}
+window.addEventListener("resize", resizeRenderer);
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(resizeRenderer).observe(wrap);
+}
 
 scene.add(new THREE.AmbientLight(0x8bb4ff, 0.7));
 const keyLight = new THREE.PointLight(0x38bdf8, 2.2, 55);
