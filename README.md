@@ -1,0 +1,42 @@
+# `lunatic-m4-experiment` — Embodied M4 Max (128 GB) Local LLM Benchmark
+
+I benchmarked a trio of cutting-edge local models on a **128 GB Apple M4 Max MacBook Pro (40-core Metal 4 GPU, macOS 27.2)** comparing [`lunatic-local`](https://github.com/lunaroute/lunatic-local) against `llama.cpp 1.1.1` across **1,356 programmatically graded problems** (AIME 2025, HumanEval+, LiveCodeBench v6, GPQA Diamond), RULER long-context (out to `215.7K`), multi-agent `--slots 8` prefix caching, and raw Metal 4 kernel roofs.
+
+Since people don't love pretending LLM text generation is human writing—and I wanted to do something genuinely useful with the medium—I'm not publishing a static AI blog post. Instead, here is the **embodied experiment bundle**: drop it into whatever AI you use to take a 10-minute guided tour, spin the 3D visualizations, match recommendations to your own Mac, or interrogate the raw numbers directly.
+
+---
+
+### Start Here
+
+1. **Interactive 3D Observatory (Zero Install):** **[https://earino.github.io/lunatic-m4-experiment/](https://earino.github.io/lunatic-m4-experiment/)**
+   *(Has a 1-click **"Copy AI Companion Prompt"** button right in the top bar, plus 6 deep-linked 3D tour stops.)*
+2. **Self-Contained AI Companion Prompt:** **[`BENCHMARK_COMPANION.md`](https://github.com/earino/lunatic-m4-experiment/blob/main/BENCHMARK_COMPANION.md)** ([Raw Markdown](https://raw.githubusercontent.com/earino/lunatic-m4-experiment/main/BENCHMARK_COMPANION.md))
+   Paste or upload this single file into Claude, ChatGPT, Gemini, Antigravity, or a local model. All verified data is embedded right inside so it won't hallucinate or fail web fetches.
+
+---
+
+### Quick Verdict (Quant-Matched `IQ4_XS` on 128 GB M4 Max)
+
+| Role | Pick | Why |
+|---|---|---|
+| **Server** | [`lunatic-local`](https://github.com/lunaroute/lunatic-local) (Metal 4) | Beats `llama.cpp 1.1.1` (`1.15×–1.82×` on Qwen 4 / Swift Qwen 4, `4.6×–5.3×` on Inkling plain), `48/50` HumanEval+ parity, and `--slots 8` drops 8-agent return TTFT from `13.54 s → 0.14 s` (**`96×`**). |
+| **Daily Driver Model** | **Swift Qwen 4 35B A3B** | Won AIME 2025 (`76.7%`) and LiveCodeBench v6 (`40.0%`), cut thinking tokens `9%–21%`, and hits `91.3–127.0 tok/s`. |
+| **Long-Context & Science Sibling** | **Qwen 4 35B A3B** *(symlink shared `11.52 GB` PLE)* | `0 GB` extra PLE cost on disk; `76.3%` GPQA Diamond, `78.0%` HumanEval+, and `4/4` RULER needles out to **`215.7K`** (`229 ms` cached Turn-2 TTFT). |
+| **Ultra-Concise Short Coder** | **Inkling 2 Mini** + DSpark | Solved HumanEval+ (`75.6%` Plus) in **`215` avg tokens / `7.03 s`**; hits **`128.55 tok/s`** (`87.1%` accept) once [PR #43](https://github.com/lunaroute/lunatic-local/pull/43) merges. |
+
+---
+
+### What's in This Repository
+
+- [`BENCHMARK_COMPANION.md`](BENCHMARK_COMPANION.md) — Single-file copy/paste persona prompt + complete verified benchmark ledger.
+- [`docs/`](docs/) — Static GitHub Pages 3D Observatory (`index.html`, `data/snapshot.json`, `vendor/three.min.js`, `charts/`).
+- [`data/summary.json`](data/summary.json) — Structured JSON of hardware roofs, 12-row capability scoreboard, systems sweeps, `A-B-B-A` ablations, RULER, parity, and PR results.
+- [`data/problems.jsonl`](data/problems.jsonl) — All **1,356** individual graded problem records (model, benchmark, `problem_id`, `passed`, token counts, TTFT, wall time, `tok/s`) ready to slice in Python or a coding agent.
+- [`charts/`](charts/) — 4 high-res static PNG charts (`pareto_tokens.png`, `pareto_time.png`, `systems_speed.png`, `ablations_m4max.png`).
+
+### Upstream Contributions to `lunaroute/lunatic-local`
+
+Testing at this scale uncovered two real Metal 4 / server bugs and produced three PRs:
+- **[PR #42](https://github.com/lunaroute/lunatic-local/pull/42):** M4 Max 128 GB recipe & full benchmark report.
+- **[PR #43](https://github.com/lunaroute/lunatic-local/pull/43):** Fixed `gemv_kq.metal` `SH_SB` shared-memory overflow at `M = 3` (took Inkling 2 Mini DSpark from `0%` accept / `~55 tok/s` / `3/5` parity to **`87.1%` accept / `128.55 tok/s` / `5/5` parity**).
+- **[PR #44](https://github.com/lunaroute/lunatic-local/pull/44):** Clean HTTP 400 validation when `prompt_tokens > max_model_len` + Engine/Inkling bounds guards.

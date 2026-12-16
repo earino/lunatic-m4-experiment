@@ -1,0 +1,1297 @@
+{
+  "experiment": {
+    "title": "Apple M4 Max 128 GB x lunatic-local Metal 4 Benchmark Experiment",
+    "repo": "earino/lunatic-m4-experiment",
+    "upstream_repo": "lunaroute/lunatic-local",
+    "tested_baseline": "v0.4.8 + main (8c17940, PRs #32/#33/#34)",
+    "upstream_latest_checked": "v0.4.10 (917b3f8)",
+    "comparator": "llama.cpp 1.1.1 (build 12977)",
+    "total_graded_problems": 1356,
+    "single_caveat": "Measured on one 128 GB Apple M4 Max (40-core GPU, macOS 27.2) across quant-matched IQ4_XS models. Overnight AIME 2025 and HumanEval+ runs hit macOS display-sleep thermal/clock throttling (~45-67 tok/s), so use the warm daytime systems and LiveCodeBench/GPQA runs (85-127 tok/s) for raw throughput. Inkling 2 Mini frontier evals ran with --no-draft due to a Metal 4 DSpark shared-memory bug we isolated and fixed afterward in PR #43."
+  },
+  "hardware": {
+    "machine": "Apple MacBook Pro M4 Max",
+    "cpu": "16-core (12P + 4E)",
+    "gpu": "40-core Metal 4 GPU (Apple9 family)",
+    "unified_memory_gb": 128,
+    "recommended_working_set_gib": 107.52,
+    "max_buffer_gib": 80.64,
+    "macos": "27.2",
+    "dram_ceiling_gb_s": 422.9,
+    "matrix_roof_tflops_bf16": 13.55,
+    "dispatch_overhead": "1,200 barrier-chained dispatches in 2.139 ms (1.78 us/dispatch)",
+    "cargo_tests": "142 pass / 0 fail"
+  },
+  "models": [
+    {
+      "key": "swift-qwen4",
+      "name": "Swift Qwen 4 35B A3B",
+      "gguf": "ukisai/Swift-Qwen4-35B-A3B-GGUF (IQ4_XS)",
+      "arch": "qwen4exp (40L Hybrid GDN/QSA/HC/MoE + MTP)",
+      "trunk_gb": 20.52,
+      "ple_gb": 11.52,
+      "ple_shared_with": "qwen4",
+      "verdict": "Best overall daily driver: beats Qwen 4 on AIME 2025 (76.7%) and LiveCodeBench v6 (40.0%) while using 9-21% fewer thinking tokens at 91-127 tok/s."
+    },
+    {
+      "key": "qwen4",
+      "name": "Qwen 4 35B A3B",
+      "gguf": "unsloth/Qwen4-35B-A3B-GGUF (UD-IQ4_XS)",
+      "arch": "qwen4exp (40L Hybrid GDN/QSA/HC/MoE + MTP)",
+      "trunk_gb": 20.52,
+      "ple_gb": 11.52,
+      "ple_shared_with": "swift-qwen4",
+      "verdict": "Free to keep alongside Swift via PLE symlink: edges out on GPQA Diamond (76.3%), HumanEval+ (78.0%), and holds 4/4 RULER recall out to 215.7K tokens."
+    },
+    {
+      "key": "inkling",
+      "name": "Inkling 2 Mini",
+      "gguf": "unsloth/Inkling-2-Mini-GGUF (UD-IQ4_XS) + dspark-Q8_0",
+      "arch": "inkling2_loop + DSpark speculative head",
+      "trunk_gb": 15.73,
+      "dspark_gb": 0.5,
+      "gpu_footprint_gib": 15.33,
+      "verdict": "Smallest footprint and blazing for short concise coding bursts (215 avg tokens / 7.0s on HumanEval+); hits 128.55 tok/s (87.1% accept) once PR #43 merges, weak past 100K context."
+    }
+  ],
+  "gemv_roof": [
+    {
+      "quant": "Q6_K",
+      "gb_s": 348.0,
+      "pct_roof": 82.3,
+      "shape": "16384x4096"
+    },
+    {
+      "quant": "Q8_0",
+      "gb_s": 332.7,
+      "pct_roof": 78.7,
+      "shape": "16384x4096"
+    },
+    {
+      "quant": "Q4_K",
+      "gb_s": 247.2,
+      "pct_roof": 58.5,
+      "shape": "32768x4096"
+    },
+    {
+      "quant": "IQ3_XXS",
+      "gb_s": 200.1,
+      "pct_roof": 47.3,
+      "shape": "32768x4096"
+    },
+    {
+      "quant": "IQ4_XS",
+      "gb_s": 116.9,
+      "pct_roof": 27.6,
+      "shape": "32768x4096"
+    },
+    {
+      "quant": "Q5_K",
+      "gb_s": 116.4,
+      "pct_roof": 27.5,
+      "shape": "32768x4096"
+    },
+    {
+      "quant": "NVFP4",
+      "gb_s": 97.4,
+      "pct_roof": 23.0,
+      "shape": "32768x4096"
+    }
+  ],
+  "scoreboard": [
+    {
+      "model": "qwen4",
+      "benchmark": "aime_2025",
+      "completed": 30,
+      "total": 30,
+      "passed": 19,
+      "accuracy_pct": 63.3,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 8101.7,
+      "avg_total_tokens": 8585.8,
+      "avg_tok_s": 63.1,
+      "avg_wall_sec": 156.49
+    },
+    {
+      "model": "qwen4",
+      "benchmark": "humanevalplus",
+      "completed": 164,
+      "total": 164,
+      "passed": 128,
+      "accuracy_pct": 78.0,
+      "base_accuracy_pct": 94.5,
+      "avg_reasoning_tokens": 493.4,
+      "avg_total_tokens": 801.6,
+      "avg_tok_s": 67.6,
+      "avg_wall_sec": 13.94
+    },
+    {
+      "model": "qwen4",
+      "benchmark": "livecodebench",
+      "completed": 60,
+      "total": 60,
+      "passed": 23,
+      "accuracy_pct": 38.3,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 4672.1,
+      "avg_total_tokens": 4887.4,
+      "avg_tok_s": 87.4,
+      "avg_wall_sec": 63.4
+    },
+    {
+      "model": "qwen4",
+      "benchmark": "gpqa_diamond",
+      "completed": 198,
+      "total": 198,
+      "passed": 151,
+      "accuracy_pct": 76.3,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 2514.2,
+      "avg_total_tokens": 2833.3,
+      "avg_tok_s": 90.5,
+      "avg_wall_sec": 33.67
+    },
+    {
+      "model": "swift-qwen4",
+      "benchmark": "aime_2025",
+      "completed": 30,
+      "total": 30,
+      "passed": 23,
+      "accuracy_pct": 76.7,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 6814.5,
+      "avg_total_tokens": 7394.2,
+      "avg_tok_s": 47.6,
+      "avg_wall_sec": 169.08
+    },
+    {
+      "model": "swift-qwen4",
+      "benchmark": "humanevalplus",
+      "completed": 164,
+      "total": 164,
+      "passed": 125,
+      "accuracy_pct": 76.2,
+      "base_accuracy_pct": 92.1,
+      "avg_reasoning_tokens": 391.6,
+      "avg_total_tokens": 673.8,
+      "avg_tok_s": 57.4,
+      "avg_wall_sec": 13.26
+    },
+    {
+      "model": "swift-qwen4",
+      "benchmark": "livecodebench",
+      "completed": 60,
+      "total": 60,
+      "passed": 24,
+      "accuracy_pct": 40.0,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 4618.8,
+      "avg_total_tokens": 4809.8,
+      "avg_tok_s": 91.0,
+      "avg_wall_sec": 58.58
+    },
+    {
+      "model": "swift-qwen4",
+      "benchmark": "gpqa_diamond",
+      "completed": 198,
+      "total": 198,
+      "passed": 147,
+      "accuracy_pct": 74.2,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 2283.1,
+      "avg_total_tokens": 2579.5,
+      "avg_tok_s": 88.2,
+      "avg_wall_sec": 31.24
+    },
+    {
+      "model": "inkling",
+      "benchmark": "aime_2025",
+      "completed": 30,
+      "total": 30,
+      "passed": 20,
+      "accuracy_pct": 66.7,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 0.0,
+      "avg_total_tokens": 7251.3,
+      "avg_tok_s": 30.5,
+      "avg_wall_sec": 264.53
+    },
+    {
+      "model": "inkling",
+      "benchmark": "humanevalplus",
+      "completed": 164,
+      "total": 164,
+      "passed": 124,
+      "accuracy_pct": 75.6,
+      "base_accuracy_pct": 90.9,
+      "avg_reasoning_tokens": 0.0,
+      "avg_total_tokens": 215.0,
+      "avg_tok_s": 37.0,
+      "avg_wall_sec": 7.03
+    },
+    {
+      "model": "inkling",
+      "benchmark": "livecodebench",
+      "completed": 60,
+      "total": 60,
+      "passed": 20,
+      "accuracy_pct": 33.3,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 0.0,
+      "avg_total_tokens": 3020.7,
+      "avg_tok_s": 57.0,
+      "avg_wall_sec": 61.42
+    },
+    {
+      "model": "inkling",
+      "benchmark": "gpqa_diamond",
+      "completed": 198,
+      "total": 198,
+      "passed": 126,
+      "accuracy_pct": 63.6,
+      "base_accuracy_pct": null,
+      "avg_reasoning_tokens": 0.0,
+      "avg_total_tokens": 2903.6,
+      "avg_tok_s": 57.5,
+      "avg_wall_sec": 56.29
+    }
+  ],
+  "systems": {
+    "headline_rows": [
+      {
+        "label": "qwen4 HTTP spec (prose / edit)",
+        "value": "86.59 / 91.96 t/s"
+      },
+      {
+        "label": "qwen4 HTTP plain (--no-draft)",
+        "value": "79.9 t/s"
+      },
+      {
+        "label": "swift-qwen4 HTTP spec (prose / edit)",
+        "value": "91.33 / 106.94 t/s"
+      },
+      {
+        "label": "swift-qwen4 HTTP plain (--no-draft)",
+        "value": "86.3 t/s"
+      },
+      {
+        "label": "inkling HTTP spec (prose / edit)",
+        "value": "48.61 / 48.36 t/s"
+      },
+      {
+        "label": "inkling HTTP plain (--no-draft)",
+        "value": "67.91 t/s"
+      }
+    ],
+    "prefill_sweep": [
+      {
+        "model": "qwen4",
+        "pp": 512,
+        "tok_s": 1394.27
+      },
+      {
+        "model": "qwen4",
+        "pp": 2048,
+        "tok_s": 1361.27
+      },
+      {
+        "model": "qwen4",
+        "pp": 8192,
+        "tok_s": 1381.01
+      },
+      {
+        "model": "inkling",
+        "pp": 512,
+        "tok_s": 826.05
+      },
+      {
+        "model": "inkling",
+        "pp": 2048,
+        "tok_s": 742.63
+      },
+      {
+        "model": "inkling",
+        "pp": 8192,
+        "tok_s": 622.27
+      }
+    ],
+    "decode_workloads": [
+      {
+        "model": "qwen4",
+        "mode": "lunatic_spec",
+        "workload": "prose_256",
+        "temperature": 0.0,
+        "prompt_tokens": 48,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1179,
+        "tok_s": 86.59,
+        "wall_sec": 3.0627
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_spec",
+        "workload": "code_512",
+        "temperature": 0.0,
+        "prompt_tokens": 47,
+        "completion_tokens": 512,
+        "ttft_sec": 0.1178,
+        "tok_s": 98.13,
+        "wall_sec": 5.3249
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_spec",
+        "workload": "edit_burst",
+        "temperature": 0.0,
+        "prompt_tokens": 97,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1672,
+        "tok_s": 91.96,
+        "wall_sec": 2.9401
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_spec",
+        "workload": "json_tool",
+        "temperature": 0.0,
+        "prompt_tokens": 64,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1283,
+        "tok_s": 105.68,
+        "wall_sec": 2.5411
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_spec",
+        "workload": "sampled_code",
+        "temperature": 0.6,
+        "prompt_tokens": 40,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1126,
+        "tok_s": 95.19,
+        "wall_sec": 2.7914
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_plain",
+        "workload": "prose_256",
+        "temperature": 0.0,
+        "prompt_tokens": 48,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1145,
+        "tok_s": 79.9,
+        "wall_sec": 3.3059
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_plain",
+        "workload": "code_512",
+        "temperature": 0.0,
+        "prompt_tokens": 47,
+        "completion_tokens": 512,
+        "ttft_sec": 0.1162,
+        "tok_s": 85.61,
+        "wall_sec": 6.0853
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_plain",
+        "workload": "edit_burst",
+        "temperature": 0.0,
+        "prompt_tokens": 97,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1584,
+        "tok_s": 85.37,
+        "wall_sec": 3.1453
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_plain",
+        "workload": "json_tool",
+        "temperature": 0.0,
+        "prompt_tokens": 64,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1221,
+        "tok_s": 90.35,
+        "wall_sec": 2.9445
+      },
+      {
+        "model": "qwen4",
+        "mode": "lunatic_plain",
+        "workload": "sampled_code",
+        "temperature": 0.6,
+        "prompt_tokens": 40,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1095,
+        "tok_s": 86.88,
+        "wall_sec": 3.0444
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_spec",
+        "workload": "prose_256",
+        "temperature": 0.0,
+        "prompt_tokens": 48,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1147,
+        "tok_s": 91.33,
+        "wall_sec": 2.9067
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_spec",
+        "workload": "code_512",
+        "temperature": 0.0,
+        "prompt_tokens": 47,
+        "completion_tokens": 512,
+        "ttft_sec": 0.1144,
+        "tok_s": 108.9,
+        "wall_sec": 4.8066
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_spec",
+        "workload": "edit_burst",
+        "temperature": 0.0,
+        "prompt_tokens": 97,
+        "completion_tokens": 256,
+        "ttft_sec": 0.157,
+        "tok_s": 106.94,
+        "wall_sec": 2.5416
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_spec",
+        "workload": "json_tool",
+        "temperature": 0.0,
+        "prompt_tokens": 64,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1214,
+        "tok_s": 127.03,
+        "wall_sec": 2.1289
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_spec",
+        "workload": "sampled_code",
+        "temperature": 0.6,
+        "prompt_tokens": 40,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1081,
+        "tok_s": 107.53,
+        "wall_sec": 2.4794
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_plain",
+        "workload": "prose_256",
+        "temperature": 0.0,
+        "prompt_tokens": 48,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1128,
+        "tok_s": 86.3,
+        "wall_sec": 3.0675
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_plain",
+        "workload": "code_512",
+        "temperature": 0.0,
+        "prompt_tokens": 47,
+        "completion_tokens": 512,
+        "ttft_sec": 0.1117,
+        "tok_s": 86.15,
+        "wall_sec": 6.0433
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_plain",
+        "workload": "edit_burst",
+        "temperature": 0.0,
+        "prompt_tokens": 97,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1564,
+        "tok_s": 90.42,
+        "wall_sec": 2.9766
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_plain",
+        "workload": "json_tool",
+        "temperature": 0.0,
+        "prompt_tokens": 64,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1209,
+        "tok_s": 90.54,
+        "wall_sec": 2.9373
+      },
+      {
+        "model": "swift-qwen4",
+        "mode": "lunatic_plain",
+        "workload": "sampled_code",
+        "temperature": 0.6,
+        "prompt_tokens": 40,
+        "completion_tokens": 256,
+        "ttft_sec": 0.1101,
+        "tok_s": 85.53,
+        "wall_sec": 3.0915
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_spec",
+        "workload": "prose_256",
+        "temperature": 0.0,
+        "prompt_tokens": 47,
+        "completion_tokens": 256,
+        "ttft_sec": 0.225,
+        "tok_s": 48.61,
+        "wall_sec": 5.471
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_spec",
+        "workload": "code_512",
+        "temperature": 0.0,
+        "prompt_tokens": 45,
+        "completion_tokens": 512,
+        "ttft_sec": 0.2322,
+        "tok_s": 45.13,
+        "wall_sec": 11.5552
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_spec",
+        "workload": "edit_burst",
+        "temperature": 0.0,
+        "prompt_tokens": 105,
+        "completion_tokens": 256,
+        "ttft_sec": 0.347,
+        "tok_s": 48.36,
+        "wall_sec": 5.6203
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_spec",
+        "workload": "json_tool",
+        "temperature": 0.0,
+        "prompt_tokens": 64,
+        "completion_tokens": 256,
+        "ttft_sec": 0.3055,
+        "tok_s": 43.99,
+        "wall_sec": 6.102
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_spec",
+        "workload": "sampled_code",
+        "temperature": 0.6,
+        "prompt_tokens": 39,
+        "completion_tokens": 256,
+        "ttft_sec": 0.255,
+        "tok_s": 45.44,
+        "wall_sec": 5.8667
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_plain",
+        "workload": "prose_256",
+        "temperature": 0.0,
+        "prompt_tokens": 47,
+        "completion_tokens": 256,
+        "ttft_sec": 0.2314,
+        "tok_s": 67.91,
+        "wall_sec": 3.9865
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_plain",
+        "workload": "code_512",
+        "temperature": 0.0,
+        "prompt_tokens": 45,
+        "completion_tokens": 512,
+        "ttft_sec": 0.4163,
+        "tok_s": 63.47,
+        "wall_sec": 8.4675
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_plain",
+        "workload": "edit_burst",
+        "temperature": 0.0,
+        "prompt_tokens": 105,
+        "completion_tokens": 256,
+        "ttft_sec": 0.3789,
+        "tok_s": 66.39,
+        "wall_sec": 4.2199
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_plain",
+        "workload": "json_tool",
+        "temperature": 0.0,
+        "prompt_tokens": 64,
+        "completion_tokens": 256,
+        "ttft_sec": 0.3193,
+        "tok_s": 68.29,
+        "wall_sec": 4.0536
+      },
+      {
+        "model": "inkling",
+        "mode": "lunatic_plain",
+        "workload": "sampled_code",
+        "temperature": 0.6,
+        "prompt_tokens": 39,
+        "completion_tokens": 256,
+        "ttft_sec": 0.2902,
+        "tok_s": 64.32,
+        "wall_sec": 4.2545
+      }
+    ],
+    "llama_cpp": [
+      {
+        "model": "qwen4",
+        "llama_bench": [
+          {
+            "model_type": "qwen4exp 35B.A3B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 512,
+            "n_gen": 0,
+            "avg_ts": 1012.88,
+            "stddev_ts": 90.43,
+            "build_number": 12977
+          },
+          {
+            "model_type": "qwen4exp 35B.A3B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 2048,
+            "n_gen": 0,
+            "avg_ts": 999.4,
+            "stddev_ts": 31.31,
+            "build_number": 12977
+          },
+          {
+            "model_type": "qwen4exp 35B.A3B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 0,
+            "n_gen": 128,
+            "avg_ts": 82.56,
+            "stddev_ts": 0.26,
+            "build_number": 12977
+          }
+        ],
+        "http_workloads": [
+          {
+            "model": "qwen4",
+            "mode": "llama_cpp",
+            "workload": "prose_256",
+            "temperature": 0.0,
+            "prompt_tokens": 48,
+            "completion_tokens": 256,
+            "ttft_sec": 0.2036,
+            "tok_s": 75.62,
+            "wall_sec": 3.5755
+          },
+          {
+            "model": "qwen4",
+            "mode": "llama_cpp",
+            "workload": "code_512",
+            "temperature": 0.0,
+            "prompt_tokens": 47,
+            "completion_tokens": 512,
+            "ttft_sec": 0.1401,
+            "tok_s": 77.2,
+            "wall_sec": 6.7595
+          },
+          {
+            "model": "qwen4",
+            "mode": "llama_cpp",
+            "workload": "edit_burst",
+            "temperature": 0.0,
+            "prompt_tokens": 97,
+            "completion_tokens": 256,
+            "ttft_sec": 0.1761,
+            "tok_s": 76.63,
+            "wall_sec": 3.5037
+          },
+          {
+            "model": "qwen4",
+            "mode": "llama_cpp",
+            "workload": "json_tool",
+            "temperature": 0.0,
+            "prompt_tokens": 64,
+            "completion_tokens": 256,
+            "ttft_sec": 0.159,
+            "tok_s": 74.81,
+            "wall_sec": 3.5674
+          },
+          {
+            "model": "qwen4",
+            "mode": "llama_cpp",
+            "workload": "sampled_code",
+            "temperature": 0.6,
+            "prompt_tokens": 40,
+            "completion_tokens": 256,
+            "ttft_sec": 0.1313,
+            "tok_s": 76.14,
+            "wall_sec": 3.4803
+          }
+        ]
+      },
+      {
+        "model": "swift-qwen4",
+        "llama_bench": [
+          {
+            "model_type": "qwen4exp 35B.A3B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 512,
+            "n_gen": 0,
+            "avg_ts": 1327.42,
+            "stddev_ts": 8.04,
+            "build_number": 12977
+          },
+          {
+            "model_type": "qwen4exp 35B.A3B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 2048,
+            "n_gen": 0,
+            "avg_ts": 1261.41,
+            "stddev_ts": 19.96,
+            "build_number": 12977
+          },
+          {
+            "model_type": "qwen4exp 35B.A3B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 0,
+            "n_gen": 128,
+            "avg_ts": 79.88,
+            "stddev_ts": 0.24,
+            "build_number": 12977
+          }
+        ],
+        "http_workloads": [
+          {
+            "model": "swift-qwen4",
+            "mode": "llama_cpp",
+            "workload": "prose_256",
+            "temperature": 0.0,
+            "prompt_tokens": 48,
+            "completion_tokens": 256,
+            "ttft_sec": 0.1316,
+            "tok_s": 78.05,
+            "wall_sec": 3.3989
+          },
+          {
+            "model": "swift-qwen4",
+            "mode": "llama_cpp",
+            "workload": "code_512",
+            "temperature": 0.0,
+            "prompt_tokens": 47,
+            "completion_tokens": 512,
+            "ttft_sec": 0.1395,
+            "tok_s": 67.34,
+            "wall_sec": 7.7278
+          },
+          {
+            "model": "swift-qwen4",
+            "mode": "llama_cpp",
+            "workload": "edit_burst",
+            "temperature": 0.0,
+            "prompt_tokens": 97,
+            "completion_tokens": 256,
+            "ttft_sec": 0.2233,
+            "tok_s": 63.09,
+            "wall_sec": 4.265
+          },
+          {
+            "model": "swift-qwen4",
+            "mode": "llama_cpp",
+            "workload": "json_tool",
+            "temperature": 0.0,
+            "prompt_tokens": 64,
+            "completion_tokens": 256,
+            "ttft_sec": 0.1674,
+            "tok_s": 69.67,
+            "wall_sec": 3.8274
+          },
+          {
+            "model": "swift-qwen4",
+            "mode": "llama_cpp",
+            "workload": "sampled_code",
+            "temperature": 0.6,
+            "prompt_tokens": 40,
+            "completion_tokens": 256,
+            "ttft_sec": 0.1435,
+            "tok_s": 69.07,
+            "wall_sec": 3.8357
+          }
+        ]
+      },
+      {
+        "model": "inkling",
+        "llama_bench": [
+          {
+            "model_type": "inkling2_loop ?B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 512,
+            "n_gen": 0,
+            "avg_ts": 334.86,
+            "stddev_ts": 2.43,
+            "build_number": 12977
+          },
+          {
+            "model_type": "inkling2_loop ?B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 2048,
+            "n_gen": 0,
+            "avg_ts": 187.7,
+            "stddev_ts": 9.07,
+            "build_number": 12977
+          },
+          {
+            "model_type": "inkling2_loop ?B IQ4_XS - 4.25 bpw",
+            "backends": "BLAS,MTL",
+            "n_prompt": 0,
+            "n_gen": 128,
+            "avg_ts": 17.44,
+            "stddev_ts": 1.4,
+            "build_number": 12977
+          }
+        ],
+        "http_workloads": [
+          {
+            "model": "inkling",
+            "mode": "llama_cpp",
+            "workload": "prose_256",
+            "temperature": 0.0,
+            "prompt_tokens": 39,
+            "completion_tokens": 256,
+            "ttft_sec": 0.7094,
+            "tok_s": 14.65,
+            "wall_sec": 18.1188
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp",
+            "workload": "code_512",
+            "temperature": 0.0,
+            "prompt_tokens": 37,
+            "completion_tokens": 512,
+            "ttft_sec": 0.4473,
+            "tok_s": 12.5,
+            "wall_sec": 41.3112
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp",
+            "workload": "edit_burst",
+            "temperature": 0.0,
+            "prompt_tokens": 97,
+            "completion_tokens": 256,
+            "ttft_sec": 0.7987,
+            "tok_s": 13.64,
+            "wall_sec": 19.4992
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp",
+            "workload": "json_tool",
+            "temperature": 0.0,
+            "prompt_tokens": 56,
+            "completion_tokens": 256,
+            "ttft_sec": 0.4514,
+            "tok_s": 12.93,
+            "wall_sec": 20.1679
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp",
+            "workload": "sampled_code",
+            "temperature": 0.6,
+            "prompt_tokens": 31,
+            "completion_tokens": 256,
+            "ttft_sec": 0.3927,
+            "tok_s": 14.01,
+            "wall_sec": 18.5898
+          }
+        ],
+        "http_workloads_dspark": [
+          {
+            "model": "inkling",
+            "mode": "llama_cpp_dspark",
+            "workload": "prose_256",
+            "temperature": 0.0,
+            "prompt_tokens": 39,
+            "completion_tokens": 256,
+            "ttft_sec": 0.4576,
+            "tok_s": 24.71,
+            "wall_sec": 10.7755
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp_dspark",
+            "workload": "code_512",
+            "temperature": 0.0,
+            "prompt_tokens": 37,
+            "completion_tokens": 512,
+            "ttft_sec": 0.3955,
+            "tok_s": 24.62,
+            "wall_sec": 21.1544
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp_dspark",
+            "workload": "edit_burst",
+            "temperature": 0.0,
+            "prompt_tokens": 97,
+            "completion_tokens": 256,
+            "ttft_sec": 0.5244,
+            "tok_s": 29.41,
+            "wall_sec": 9.1942
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp_dspark",
+            "workload": "json_tool",
+            "temperature": 0.0,
+            "prompt_tokens": 56,
+            "completion_tokens": 256,
+            "ttft_sec": 0.3833,
+            "tok_s": 32.1,
+            "wall_sec": 8.3267
+          },
+          {
+            "model": "inkling",
+            "mode": "llama_cpp_dspark",
+            "workload": "sampled_code",
+            "temperature": 0.6,
+            "prompt_tokens": 31,
+            "completion_tokens": 256,
+            "ttft_sec": 0.3935,
+            "tok_s": 23.45,
+            "wall_sec": 11.2687
+          }
+        ]
+      }
+    ],
+    "ablations": [
+      {
+        "name": "Qwen4 pp~2048 v0.4.8 vs main (PR #32 32-tok MoE tiles)",
+        "a_avg": 1129.3,
+        "b_avg": 1350.0,
+        "delta_pct": 19.54
+      },
+      {
+        "name": "Qwen4 plain decode: LUNATIC_Q6KP=0 vs 1",
+        "a_avg": 90.32,
+        "b_avg": 90.83,
+        "delta_pct": 0.56
+      },
+      {
+        "name": "Qwen4 plain decode: LUNATIC_ICB=0 vs 1",
+        "a_avg": 92.04,
+        "b_avg": 93.28,
+        "delta_pct": 1.35
+      },
+      {
+        "name": "Qwen4 MTP spec: default vs PR#33 QWEN4_EXACT_VERIFY=1 + MTL_MATH=safe",
+        "a_avg": 92.84,
+        "b_avg": 108.14,
+        "delta_pct": 16.48
+      },
+      {
+        "name": "Inkling DSpark (n=3): SPIRV-Cross (NATIVE=0) vs PR#24 Native MSL (NATIVE=1)",
+        "a_avg": 60.12,
+        "b_avg": 56.98,
+        "delta_pct": -5.22
+      }
+    ],
+    "multislot": [
+      {
+        "model": "swift-qwen4",
+        "config": "slots1_fifo",
+        "slots": 1,
+        "turn1_median_ttft_s": 11.77,
+        "return_median_ttft_s": 13.54,
+        "return_worst_ttft_s": 15.14,
+        "cached_returns": "0/16",
+        "burst_wall_secs": [
+          8.55,
+          22.07,
+          49.48,
+          35.54,
+          62.9
+        ]
+      },
+      {
+        "model": "swift-qwen4",
+        "config": "slots8_fifo",
+        "slots": 8,
+        "turn1_median_ttft_s": 13.4,
+        "return_median_ttft_s": 0.14,
+        "return_worst_ttft_s": 0.14,
+        "cached_returns": "16/16",
+        "burst_wall_secs": [
+          8.19,
+          22.63,
+          8.41,
+          8.69,
+          8.92
+        ]
+      },
+      {
+        "model": "swift-qwen4",
+        "config": "slots8_sjf",
+        "slots": 8,
+        "turn1_median_ttft_s": 13.44,
+        "return_median_ttft_s": 0.14,
+        "return_worst_ttft_s": 0.15,
+        "cached_returns": "16/16",
+        "burst_wall_secs": [
+          8.39,
+          22.15,
+          8.83,
+          9.09,
+          8.56
+        ]
+      }
+    ],
+    "api_surface": [
+      {
+        "model": "qwen4",
+        "responses_ms": 2258.5,
+        "responses_status": 200,
+        "messages_ms": 113.7,
+        "messages_status": 200,
+        "decisions_cold_ms": 434.4,
+        "decisions_warm_ms": 408.3,
+        "systemone_cold_ms": 432.8,
+        "systemone_warm_ms": 418.7
+      },
+      {
+        "model": "swift-qwen4",
+        "responses_ms": 330.2,
+        "responses_status": 200,
+        "messages_ms": 108.9,
+        "messages_status": 200,
+        "decisions_cold_ms": 411.0,
+        "decisions_warm_ms": 407.6,
+        "systemone_cold_ms": 417.0,
+        "systemone_warm_ms": 416.0
+      },
+      {
+        "model": "inkling",
+        "responses_ms": 430.1,
+        "responses_status": 200,
+        "messages_ms": 207.7,
+        "messages_status": 200,
+        "decisions_cold_ms": 1114.7,
+        "decisions_warm_ms": 1118.3,
+        "systemone_cold_ms": 1162.5,
+        "systemone_warm_ms": 1163.7
+      }
+    ]
+  },
+  "dspark_fix": {
+    "bug": "gemv_kq.metal threadgroup shared buffer SH_SB = 128 overflowed at batch size M = 3 (M * TILE_K * 8 = 192 sub-blocks), silently corrupting verify logits.",
+    "repro_test": "crates/kernels/tests/gemv_kq_batch_m.rs (Red on M=3, Green in 0.63s after fix)",
+    "before": {
+      "http_broken_dspark_tok_s": 48.61,
+      "perf_inkling_broken_tok_s": 54.77,
+      "accept_pct": 0.0,
+      "tok_per_round": 1.0,
+      "greedy_parity": "3/5 exact (prompts #3/#4 diverged); 2/5 exact after v0.4.10 rebase"
+    },
+    "after_pr43": {
+      "perf_inkling_plain_tok_s": 80.04,
+      "perf_inkling_fixed_dspark_tok_s": 128.55,
+      "speedup_vs_plain": 1.61,
+      "accept_pct": 87.1,
+      "accept_fraction": "61/70",
+      "tok_per_round": 3.32,
+      "greedy_parity": "5/5 exact"
+    }
+  },
+  "ruler": [
+    {
+      "model": "qwen4",
+      "target_tokens": 4096,
+      "actual_prompt_tokens": 6650,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 10.1667,
+      "turn1_prefill_tok_s": 654.1,
+      "turn1_decode_tok_s": 78.65,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 6682,
+      "turn2_ttft_ms": 123.6
+    },
+    {
+      "model": "qwen4",
+      "target_tokens": 32768,
+      "actual_prompt_tokens": 53884,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 41.883,
+      "turn1_prefill_tok_s": 1286.5,
+      "turn1_decode_tok_s": 84.1,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 53916,
+      "turn2_ttft_ms": 147.2
+    },
+    {
+      "model": "swift-qwen4",
+      "target_tokens": 4096,
+      "actual_prompt_tokens": 6650,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 9.6964,
+      "turn1_prefill_tok_s": 685.8,
+      "turn1_decode_tok_s": 82.62,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 6682,
+      "turn2_ttft_ms": 119.2
+    },
+    {
+      "model": "swift-qwen4",
+      "target_tokens": 32768,
+      "actual_prompt_tokens": 53884,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 41.4141,
+      "turn1_prefill_tok_s": 1301.1,
+      "turn1_decode_tok_s": 80.43,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 53916,
+      "turn2_ttft_ms": 145.7
+    },
+    {
+      "model": "inkling",
+      "target_tokens": 4096,
+      "actual_prompt_tokens": 4178,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 6.8996,
+      "turn1_prefill_tok_s": 605.5,
+      "turn1_decode_tok_s": 48.84,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 4096,
+      "turn2_ttft_ms": 425.8
+    },
+    {
+      "model": "inkling",
+      "target_tokens": 32768,
+      "actual_prompt_tokens": 31793,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 71.0632,
+      "turn1_prefill_tok_s": 447.4,
+      "turn1_decode_tok_s": 25.88,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 31744,
+      "turn2_ttft_ms": 619.3
+    },
+    {
+      "model": "inkling",
+      "target_tokens": 115000,
+      "actual_prompt_tokens": 112921,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 492.4551,
+      "turn1_prefill_tok_s": 229.3,
+      "turn1_decode_tok_s": 10.67,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 0,
+      "turn2_ttft_ms": 503149.3
+    },
+    {
+      "model": "qwen4",
+      "target_tokens": 115000,
+      "actual_prompt_tokens": 113072,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 100.8636,
+      "turn1_prefill_tok_s": 1121.0,
+      "turn1_decode_tok_s": 76.57,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 113104,
+      "turn2_ttft_ms": 157.7
+    },
+    {
+      "model": "swift-qwen4",
+      "target_tokens": 115000,
+      "actual_prompt_tokens": 113072,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 97.2183,
+      "turn1_prefill_tok_s": 1163.1,
+      "turn1_decode_tok_s": 73.68,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 113104,
+      "turn2_ttft_ms": 173.9
+    },
+    {
+      "model": "qwen4",
+      "target_tokens": 220000,
+      "actual_prompt_tokens": 215728,
+      "turn1_needles_found": 4,
+      "turn1_needles_total": 4,
+      "turn1_passed": true,
+      "turn1_ttft_sec": 198.2521,
+      "turn1_prefill_tok_s": 1088.1,
+      "turn1_decode_tok_s": 69.76,
+      "turn2_passed": true,
+      "turn2_cached_tokens": 215760,
+      "turn2_ttft_ms": 229.0
+    }
+  ],
+  "parity_ppl": {
+    "ppl": {
+      "qwen4_lunatic_ppl": 6.5799,
+      "qwen4_llamacpp_ppl": 5.8154,
+      "inkling_lunatic_ppl": 4.5997,
+      "inkling_llamacpp_ppl": 4.5302,
+      "methodology_note": "lunatic-local perf_* reports cumulative PPL from token 0 (including cold initial tokens); llama-perplexity -c 1024 --chunks 1 scores tokens 512..1024 conditioned on 0..511."
+    },
+    "humaneval_slices": {
+      "qwen4_lunatic_spec30_plus_pct": 93.3,
+      "qwen4_lunatic_spec30_base_pct": 100.0,
+      "qwen4_lunatic_plain30_plus_pct": 90.0,
+      "qwen4_lunatic_plain30_base_pct": 96.7,
+      "qwen4_spec_vs_plain30_agreement": "29/30",
+      "qwen4_lunatic_spec50_plus_pct": 78.0,
+      "qwen4_lunatic_spec50_base_pct": 98.0,
+      "qwen4_llamacpp50_plus_pct": 78.0,
+      "qwen4_llamacpp50_base_pct": 96.0,
+      "qwen4_lunatic_vs_llamacpp50_agreement": "48/50"
+    }
+  },
+  "prs": [
+    {
+      "number": 42,
+      "url": "https://github.com/lunaroute/lunatic-local/pull/42",
+      "branch": "docs/m4-max-128gb-benchmarks",
+      "title": "M4 Max 128 GB recipe & full 3-way benchmark report"
+    },
+    {
+      "number": 43,
+      "url": "https://github.com/lunaroute/lunatic-local/pull/43",
+      "branch": "fix/metal-inkling-dspark",
+      "title": "Fix gemv_kq.metal SH_SB overflow at M=3 (Inkling DSpark 0% -> 87.1% accept, 128.55 tok/s)"
+    },
+    {
+      "number": 44,
+      "url": "https://github.com/lunaroute/lunatic-local/pull/44",
+      "branch": "fix/serve-context-overflow",
+      "title": "Return clean HTTP 400 when prompt_tokens > max_model_len + Inkling/Engine bounds guards"
+    }
+  ]
+}

@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>M4 Max 128 GB × lunatic-local — Interactive 3D Benchmark Observatory</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(14, 21, 38, 0.86);
+    --panel-border: rgba(88, 140, 255, 0.2);
+    --text: #e6eefc;
+    --muted: #8b9dc3;
+    --cyan: #38bdf8;
+    --emerald: #34d399;
+    --gold: #fbbf24;
+    --magenta: #f472b6;
+    --red: #fb7185;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at 20% 0%, #0f1b36 0%, #070b14 55%, #04070e 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .mono { font-family: "SF Mono", "JetBrains Mono", Menlo, monospace; }
+  .shell {
+    max-width: 1720px;
+    margin: 0 auto;
+    padding: 16px 20px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .pulse-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 14px var(--emerald);
+  }
+  .title-main { font-size: 1.24rem; font-weight: 700; letter-spacing: -0.02em; }
+  .title-sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+  }
+  .pill.qwen4 { border-color: rgba(56,189,248,0.5); color: var(--cyan); background: rgba(56,189,248,0.12); }
+  .pill.swift-qwen4 { border-color: rgba(52,211,153,0.5); color: var(--emerald); background: rgba(52,211,153,0.12); }
+  .pill.inkling { border-color: rgba(244,114,182,0.5); color: var(--magenta); background: rgba(244,114,182,0.12); }
+
+  .action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.81rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(52,211,153,0.18));
+    color: #fff;
+    transition: all 0.2s ease;
+  }
+  .action-btn:hover {
+    border-color: var(--emerald);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 18px rgba(56, 189, 248, 0.22);
+    text-decoration: none;
+  }
+  .action-btn.secondary {
+    background: rgba(15, 23, 42, 0.85);
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #cbd5e1;
+  }
+  .action-btn.secondary:hover {
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(120px, 1fr));
+    gap: 8px;
+  }
+  @media (max-width: 1100px) { .stepper { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 650px) { .stepper { grid-template-columns: repeat(2, 1fr); } }
+  .step-card {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    font-size: 0.77rem;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: all 0.2s ease;
+  }
+  .step-card:hover {
+    border-color: rgba(56, 189, 248, 0.5);
+    background: rgba(30, 41, 59, 0.82);
+  }
+  .step-card.active {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.15);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
+  }
+  .step-hdr { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 3px; }
+  .step-sum { color: var(--muted); font-size: 0.71rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.02fr 1.48fr;
+    gap: 14px;
+  }
+  @media (max-width: 1150px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    backdrop-filter: blur(12px);
+  }
+  .card-title {
+    font-size: 0.77rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .stop-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .now-title {
+    font-size: 1.32rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 8px;
+    color: #fff;
+  }
+  .now-desc {
+    font-size: 0.93rem;
+    line-height: 1.56;
+    color: #d1def7;
+    margin-bottom: 12px;
+  }
+  .story-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .metric-badge {
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #e0f2fe;
+  }
+  .metric-badge.gold {
+    background: rgba(251, 191, 36, 0.1);
+    border-color: rgba(251, 191, 36, 0.3);
+    color: #fde68a;
+  }
+  .metric-badge.emerald {
+    background: rgba(52, 211, 153, 0.1);
+    border-color: rgba(52, 211, 153, 0.3);
+    color: #a7f3d0;
+  }
+  .metric-badge.magenta {
+    background: rgba(244, 114, 182, 0.1);
+    border-color: rgba(244, 114, 182, 0.3);
+    color: #fbcfe8;
+  }
+  .caveat-box {
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.8rem;
+    line-height: 1.48;
+    color: #fde68a;
+  }
+  .caveat-toggle {
+    background: none;
+    border: none;
+    color: #fbbf24;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tour-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .btn {
+    background: rgba(15, 23, 42, 0.84);
+    color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn.active, .btn:hover {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.22);
+    color: #fff;
+  }
+  .btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .stage-card {
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+    min-height: 455px;
+    display: flex;
+    flex-direction: column;
+  }
+  #three-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 455px;
+    cursor: grab;
+  }
+  #three-canvas-wrap:active { cursor: grabbing; }
+  .stage-overlay-top {
+    position: absolute;
+    top: 12px; left: 14px; right: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .stage-controls { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+  .stage-overlay-bottom {
+    position: absolute;
+    bottom: 10px; left: 14px; right: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 5;
+    font-size: 0.74rem;
+    color: #cbd5e1;
+    background: rgba(7, 11, 20, 0.72);
+    padding: 7px 11px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+
+  .mid-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 1150px) { .mid-grid { grid-template-columns: 1fr; } }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 7px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  td {
+    padding: 7px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .swift-callout {
+    margin-bottom: 8px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: rgba(52,211,153,0.09);
+    border: 1px solid rgba(52,211,153,0.32);
+    font-size: 0.78rem;
+    color: #a7f3d0;
+  }
+  .bot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 1150px) { .bot-grid { grid-template-columns: 1fr; } }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-tile {
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+  .stat-val { font-size: 1.12rem; font-weight: 700; margin-top: 2px; color: #fff; }
+
+  .bar-group { margin: 6px 0; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 2px; }
+  .bar-track { height: 7px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .ab-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; margin: 3px 4px 3px 0; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); }
+  .ab-pos { border-color: rgba(52,211,153,0.5); color: #6ee7b7; background: rgba(52,211,153,0.1); }
+  .ab-neg { border-color: rgba(251,113,133,0.5); color: #fda4af; background: rgba(251,113,133,0.1); }
+  .ab-neu { border-color: rgba(251,191,36,0.45); color: #fde68a; background: rgba(251,191,36,0.08); }
+
+  .code-block {
+    background: rgba(4, 7, 15, 0.88);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    overflow-x: auto;
+    color: #dbeafe;
+    white-space: pre;
+    margin: 8px 0;
+  }
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 1150px) { .charts-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 650px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-thumb {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(5, 8, 16, 0.7);
+    display: block;
+  }
+  .chart-thumb img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .chart-cap {
+    padding: 7px 10px;
+    font-size: 0.75rem;
+    color: #cbd5e1;
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    z-index: 999;
+    background: #0ea5e9;
+    color: #031120;
+    font-weight: 700;
+    font-size: 0.84rem;
+    padding: 10px 16px;
+    border-radius: 10px;
+    box-shadow: 0 8px 28px rgba(14, 165, 233, 0.45);
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="toast" id="toast">Copied!</div>
+<div class="shell">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="pulse-dot"></div>
+      <div>
+        <div class="title-main">Apple M4 Max 128 GB × <span style="color:var(--cyan)">lunatic-local</span> Metal 4 Observatory</div>
+        <div class="title-sub">1,356 Graded Frontier Evals • Systems vs llama.cpp 1.1.1 • Kernel Roofs &amp; 3 Upstream PRs</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="action-btn" id="btn-copy-companion">📋 Copy AI Companion Prompt</button>
+      <a class="action-btn secondary" href="./BENCHMARK_COMPANION.md" target="_blank" rel="noopener">Read Companion .md</a>
+      <a class="action-btn secondary" href="https://github.com/earino/lunatic-m4-experiment" target="_blank" rel="noopener">GitHub Repo &amp; Raw Data ↗</a>
+    </div>
+  </div>
+
+  <!-- 6-STOP GUIDED TOUR STEPPER -->
+  <div class="stepper" id="stepper"></div>
+
+  <!-- HERO: GUIDED TOUR STORY CARD + 3D STAGE -->
+  <div class="hero-grid">
+    <div class="card stop-card">
+      <div>
+        <div class="card-title">
+          <span id="stop-tag">TOUR STOP 1 OF 6</span>
+          <span class="mono" id="stop-view-label" style="color:var(--cyan);">3D Pipeline</span>
+        </div>
+        <div class="now-title" id="stop-title">Loading benchmark observatory…</div>
+        <div class="now-desc" id="stop-desc">Fetching snapshot.json…</div>
+        <div class="story-metrics" id="stop-metrics"></div>
+
+        <div class="caveat-box" id="caveat-box" style="display:none;">
+          <button class="caveat-toggle" id="btn-toggle-caveat" aria-expanded="false">
+            ▸ One-Paragraph Lab Caveat (click to expand)
+          </button>
+          <div id="caveat-text" style="display:none; margin-top:7px;"></div>
+        </div>
+      </div>
+
+      <div class="tour-nav">
+        <div style="display:flex; gap:6px;">
+          <button class="btn" id="btn-prev-stop">← Prev Stop</button>
+          <button class="btn" id="btn-next-stop">Next Stop →</button>
+        </div>
+        <button class="btn" id="btn-copy-stop-link">🔗 Copy Stop Deep-Link</button>
+      </div>
+    </div>
+
+    <div class="card stage-card">
+      <div class="stage-overlay-top">
+        <div class="stage-controls">
+          <button class="btn active" id="btn-view-pipeline">M4 Max Pipeline</button>
+          <button class="btn" id="btn-view-pareto">3D Pareto</button>
+          <button class="btn" id="btn-view-arena">Speed Arena</button>
+          <button class="btn" id="btn-view-dspark">DSpark M=3 Fix</button>
+          <button class="btn" id="btn-view-silicon">Silicon Roof</button>
+          <button class="btn" id="btn-autorotate">Orbit: ON</button>
+        </div>
+        <div class="pill mono" id="stage-hud" style="pointer-events:none;">40 GPU Cores • 422.9 GB/s Roof</div>
+      </div>
+      <div id="three-canvas-wrap"></div>
+      <div class="stage-overlay-bottom" id="stage-legend"></div>
+    </div>
+  </div>
+
+  <!-- MIDDLE: FRONTIER SCOREBOARD + RULER & PARITY -->
+  <div class="mid-grid">
+    <div class="card">
+      <div class="card-title">
+        <span>3-Way Frontier Scoreboard (1,356 Programmatically Graded Problems, IQ4_XS)</span>
+        <span class="mono" id="score-count">1,356 problems</span>
+      </div>
+      <div id="swift-callout"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Benchmark</th>
+              <th class="num">Graded</th>
+              <th class="num">Accuracy</th>
+              <th class="num">Think Tok</th>
+              <th class="num">Total Tok</th>
+              <th class="num">Avg Speed</th>
+              <th class="num">Sec/Prob</th>
+            </tr>
+          </thead>
+          <tbody id="scoreboard-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>RULER Long-Context &amp; Turn-2 Prefix Cache</span>
+        <span class="mono">Up to 215.7K tok</span>
+      </div>
+      <div style="overflow-x:auto;" id="ruler-panel"></div>
+      <div class="card-title" style="margin-top:14px;">
+        <span>Accuracy &amp; Perplexity Parity vs llama.cpp 1.1.1</span>
+        <span class="mono">48/50 HumanEval+ match</span>
+      </div>
+      <div id="parity-panel" style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: SILICON ROOF + SYSTEMS/SLOTS + RECIPE & PRs -->
+  <div class="bot-grid">
+    <div class="card">
+      <div class="card-title"><span>M4 Max Silicon Roof &amp; GEMV Occupancy</span><span class="mono">422.9 GB/s DRAM</span></div>
+      <div class="stat-row">
+        <div class="stat-tile"><div class="stat-label">DRAM Ceiling</div><div class="stat-val mono">422.9 GB/s</div></div>
+        <div class="stat-tile"><div class="stat-label">BF16 Matrix Roof</div><div class="stat-val mono">13.55 TFLOPS</div></div>
+        <div class="stat-tile"><div class="stat-label">Metal Working Set</div><div class="stat-val mono">107.52 GiB</div></div>
+        <div class="stat-tile"><div class="stat-label">Metal 4 Graph</div><div class="stat-val mono">1.78 µs/disp</div></div>
+      </div>
+      <div id="gemv-panel"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Multi-Slot Agents (--slots 8) &amp; A-B-B-A Ablations</span><span class="mono">96× return TTFT</span></div>
+      <div id="multislot-panel" style="margin-bottom:12px;"></div>
+      <div id="systems-panel"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>M4 Max Takeaway Recipe &amp; Upstream PRs</span><span class="mono">macOS 27.2</span></div>
+      <div style="font-size:0.81rem; color:#cbd5e1; line-height:1.45;">
+        Run <strong>Swift Qwen 4 35B A3B (IQ4_XS)</strong> daily; symlink the identical <code>11.52 GB</code> Engram PLE shard to keep base Qwen 4 on disk for free:
+      </div>
+      <div class="code-block mono" id="recipe-cmd">lunatic-local sidecar build Swift-Qwen4-35B-A3B-IQ4_XS-00001-of-00002.gguf
+
+QWEN4_EXACT_VERIFY=1 LUNATIC_MTL_MATH=safe LUNATIC_QUEUE=sjf \
+lunatic-local serve Swift-Qwen4-35B-A3B-IQ4_XS-00001-of-00002.gguf \
+  --slots 8 --ctx 131072</div>
+      <button class="btn" id="btn-copy-recipe" style="margin-bottom:10px;">Copy Launch Command</button>
+      <div id="prs-panel" style="font-size:0.79rem; line-height:1.5;"></div>
+    </div>
+  </div>
+
+  <!-- STATIC CHARTS GALLERY -->
+  <div class="card">
+    <div class="card-title">
+      <span>High-Resolution Static Charts</span>
+      <span class="mono"><a href="https://github.com/earino/lunatic-m4-experiment/blob/main/data/problems.jsonl" target="_blank" rel="noopener">Download problems.jsonl (1,356 rows) ↗</a></span>
+    </div>
+    <div class="charts-grid">
+      <a class="chart-thumb" href="./charts/pareto_tokens.png" target="_blank" rel="noopener">
+        <img src="./charts/pareto_tokens.png" alt="Quality vs Token Efficiency Pareto" loading="lazy" />
+        <div class="chart-cap">Quality × Token Efficiency Pareto</div>
+      </a>
+      <a class="chart-thumb" href="./charts/pareto_time.png" target="_blank" rel="noopener">
+        <img src="./charts/pareto_time.png" alt="Quality vs Wall-Clock Time Pareto" loading="lazy" />
+        <div class="chart-cap">Quality × Wall-Clock Latency</div>
+      </a>
+      <a class="chart-thumb" href="./charts/systems_speed.png" target="_blank" rel="noopener">
+        <img src="./charts/systems_speed.png" alt="lunatic-local vs llama.cpp throughput" loading="lazy" />
+        <div class="chart-cap">lunatic-local vs llama.cpp 1.1.1</div>
+      </a>
+      <a class="chart-thumb" href="./charts/ablations_m4max.png" target="_blank" rel="noopener">
+        <img src="./charts/ablations_m4max.png" alt="M4 Max kernel ablations" loading="lazy" />
+        <div class="chart-cap">M4 Max Kernel &amp; Flag Ablations</div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script>
+// ==================== GUIDED TOUR SCRIPT ====================
+const TOUR_STOPS = [
+  {
+    slug: "rig",
+    num: 1,
+    shortTitle: "The Rig & Models",
+    view: "pipeline",
+    viewLabel: "3D M4 Max Pipeline",
+    camera: { theta: 0.22, phi: 1.05, radius: 17.5 },
+    title: "Stop 1: The Rig, the Rules & the Three Contestants",
+    desc: "We strapped a 128 GB Apple M4 Max (40 Metal 4 GPU cores, 422.9 GB/s DRAM ceiling, 13.55 TFLOPS BF16) to lunatic-local and llama.cpp 1.1.1, then lined up three quant-matched IQ4_XS models: Qwen 4 35B A3B, Swift Qwen 4 35B A3B (which shares Qwen 4's exact 11.52 GB Engram PLE shard via symlink), and Inkling 2 Mini (+ DSpark Q8_0).",
+    metrics: [
+      { label: "422.9 GB/s DRAM Roof", cls: "" },
+      { label: "1.78 µs / Metal 4 dispatch", cls: "emerald" },
+      { label: "Zero-copy .qsc mmap", cls: "gold" },
+      { label: "3 models • IQ4_XS matched", cls: "magenta" }
+    ],
+    showCaveat: true
+  },
+  {
+    slug: "pareto",
+    num: 2,
+    shortTitle: "3D Frontier",
+    view: "pareto",
+    viewLabel: "3D Pareto Landscape",
+    camera: { theta: 0.72, phi: 1.02, radius: 16.5 },
+    title: "Stop 2: 1,356 Problems Across Quality × Tokens × Speed",
+    desc: "Accuracy alone hides thinking-token bloat. Across AIME 2025, HumanEval+, LiveCodeBench v6, and GPQA Diamond, Swift Qwen 4 took 1st on AIME (76.7%) and LiveCodeBench (40.0%) while cutting thinking tokens 9–21%. Base Qwen 4 held GPQA (76.3%) and 215.7K RULER recall, while Inkling 2 Mini solved HumanEval+ (75.6% Plus) in just 215 tokens / 7.0s per problem.",
+    metrics: [
+      { label: "Swift: 76.7% AIME • 40% LCB", cls: "emerald" },
+      { label: "Qwen 4: 76.3% GPQA • 215.7K RULER", cls: "" },
+      { label: "Inkling: 215 tok / 7.0s HumanEval+", cls: "magenta" }
+    ],
+    showCaveat: false
+  },
+  {
+    slug: "arena",
+    num: 3,
+    shortTitle: "Server & Slots",
+    view: "arena",
+    viewLabel: "3D Speed Arena",
+    camera: { theta: 0.58, phi: 0.96, radius: 18.2 },
+    title: "Stop 3: Beating llama.cpp 1.1.1 & the 96× --slots 8 Cliff",
+    desc: "On warm HTTP workloads, lunatic-local beat llama.cpp 1.1.1 everywhere: 1.17–1.82× on Swift Qwen 4 (up to 127.0 tok/s), 1.15–1.41× on Qwen 4, and 4.6–5.3× on Inkling plain, while matching 48/50 HumanEval+ problems identically (78.0% vs 78.0%). In an 8-agent interleaved loop, --slots 8 + SJF eliminated KV thrashing: return TTFT plunged from 13.54 s to 0.14 s (96×).",
+    metrics: [
+      { label: "Swift Qwen 4: 127.0 tok/s (1.82×)", cls: "emerald" },
+      { label: "Return TTFT: 13.54 s → 0.14 s (96×)", cls: "gold" },
+      { label: "48/50 HumanEval+ parity", cls: "" }
+    ],
+    showCaveat: false
+  },
+  {
+    slug: "dspark",
+    num: 4,
+    shortTitle: "DSpark M=3 Fix",
+    view: "dspark",
+    viewLabel: "3D DSpark Fix & SH_SB",
+    camera: { theta: 0.42, phi: 1.04, radius: 16.0 },
+    title: "Stop 4: The Metal 4 Murder Mystery (gemv_kq.metal at M = 3)",
+    desc: "Turning on Inkling's 0.50 GB DSpark speculative head inexplicably dropped speed from 67.9 to 48.6 tok/s with 0% acceptance and 3/5 greedy parity. The culprit in gemv_kq.metal: threadgroup buffer SH_SB held 128 sub-blocks, which silently overflowed at DSpark verify batch size M = 3 (192 sub-blocks). Our PR #43 fix took acceptance from 0% → 87.1%, parity to 5/5, and speed to 128.55 tok/s.",
+    metrics: [
+      { label: "PR #43: 0% → 87.1% DSpark accept", cls: "magenta" },
+      { label: "54.8 → 128.55 tok/s (1.61× plain)", cls: "emerald" },
+      { label: "SH_SB 128 < 192 overflow fixed", cls: "gold" }
+    ],
+    showCaveat: false
+  },
+  {
+    slug: "silicon",
+    num: 5,
+    shortTitle: "Silicon Roof",
+    view: "silicon",
+    viewLabel: "3D Silicon Bandwidth Roof",
+    camera: { theta: 0.48, phi: 1.02, radius: 16.2 },
+    title: "Stop 5: The Unclaimed Speed Waiting on 40 GPU Cores",
+    desc: "Raw hardware roof checks showed Q6_K GEMV hitting 348.0 GB/s (82.3% of M4 Max's 422.9 GB/s DRAM ceiling) and Q8_0 hitting 332.7 GB/s (78.7%). Yet IQ4_XS stalled at 116.9 GB/s (27.6%) and NVFP4 at 97.4 GB/s (23.0%). Why? On a 10-core 96 GB/s base M4, 117 GB/s saturates DRAM and hides the ceiling—leaving major upside on Max/Ultra silicon.",
+    metrics: [
+      { label: "Q6_K: 348.0 GB/s (82.3% roof)", cls: "emerald" },
+      { label: "IQ4_XS: 116.9 GB/s (27.6% roof)", cls: "magenta" },
+      { label: "BM=64, BN=128: 12.63 TFLOPS prefill", cls: "gold" }
+    ],
+    showCaveat: false
+  },
+  {
+    slug: "recipe",
+    num: 6,
+    shortTitle: "Your Recipe",
+    view: "arena",
+    viewLabel: "3D Speed Arena",
+    camera: { theta: -0.45, phi: 1.0, radius: 18.0 },
+    title: "Stop 6: What to Actually Run on a 128 GB M4 Max",
+    desc: "Run lunatic-local with Swift Qwen 4 35B A3B (IQ4_XS) as your daily driver, symlink the shared 11.52 GB PLE shard to keep base Qwen 4 handy for 200K+ contexts, build the zero-copy .qsc sidecar once, and enable exact MTP verify (QWEN4_EXACT_VERIFY=1 + LUNATIC_MTL_MATH=safe, +16.5% decode) with --slots 8 and SJF queueing.",
+    metrics: [
+      { label: "Exact Verify MTP: +16.48% decode", cls: "emerald" },
+      { label: "v0.4.10 MoE Tiles: +19.54% prefill", cls: "" },
+      { label: "3 Upstream PRs (#42, #43, #44)", cls: "gold" }
+    ],
+    showCaveat: false
+  }
+];
+
+const MODEL_COLORS = {
+  "qwen4": 0x38bdf8,
+  "swift-qwen4": 0x34d399,
+  "inkling": 0xf472b6,
+  "none": 0x60a5fa
+};
+const MODEL_LABELS = {
+  "qwen4": "Qwen 4 35B A3B",
+  "swift-qwen4": "Swift Qwen 4 35B A3B",
+  "inkling": "Inkling 2 Mini"
+};
+
+let snapshotData = null;
+let companionTextCache = null;
+let currentStopIndex = 0;
+let currentView = "pipeline";
+let autoRotate = true;
+
+// Smooth camera targets
+let orbitTheta = 0.22, orbitPhi = 1.05, orbitRadius = 17.5;
+let targetTheta = 0.22, targetPhi = 1.05, targetRadius = 17.5;
+let cameraLerpActive = false;
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+}
+
+// ==================== THREE.JS SCENE ====================
+const wrap = document.getElementById("three-canvas-wrap");
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x070b14, 0.02);
+
+const camera = new THREE.PerspectiveCamera(48, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+wrap.appendChild(renderer.domElement);
+
+let isDragging = false, lastX = 0, lastY = 0;
+wrap.addEventListener("mousedown", e => {
+  isDragging = true; cameraLerpActive = false;
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener("mouseup", () => { isDragging = false; });
+window.addEventListener("mousemove", e => {
+  if (!isDragging) return;
+  orbitTheta -= (e.clientX - lastX) * 0.007;
+  orbitPhi = Math.max(0.25, Math.min(1.45, orbitPhi - (e.clientY - lastY) * 0.007));
+  lastX = e.clientX; lastY = e.clientY;
+});
+wrap.addEventListener("wheel", e => {
+  e.preventDefault();
+  cameraLerpActive = false;
+  orbitRadius = Math.max(8, Math.min(30, orbitRadius + e.deltaY * 0.015));
+}, { passive: false });
+
+window.addEventListener("resize", () => {
+  camera.aspect = wrap.clientWidth / wrap.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+});
+
+scene.add(new THREE.AmbientLight(0x8bb4ff, 0.7));
+const keyLight = new THREE.PointLight(0x38bdf8, 2.2, 55);
+keyLight.position.set(8, 12, 10);
+scene.add(keyLight);
+const rimLight = new THREE.PointLight(0xf472b6, 1.4, 55);
+rimLight.position.set(-10, 6, -8);
+scene.add(rimLight);
+
+const grid = new THREE.GridHelper(36, 36, 0x1e3a5f, 0x0f1d33);
+grid.position.y = -2.2;
+scene.add(grid);
+
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(320 * 3);
+for (let i = 0; i < 320; i++) {
+  const s1 = Math.sin(i * 12.9898) * 43758.5453;
+  const s2 = Math.sin(i * 78.233) * 43758.5453;
+  const s3 = Math.sin(i * 39.425) * 43758.5453;
+  starPos[i * 3] = ((s1 - Math.floor(s1)) - 0.5) * 44;
+  starPos[i * 3 + 1] = (s2 - Math.floor(s2)) * 18 - 1;
+  starPos[i * 3 + 2] = ((s3 - Math.floor(s3)) - 0.5) * 44;
+}
+starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+const starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x60a5fa, size: 0.09, transparent: true, opacity: 0.42 }));
+scene.add(starField);
+
+function makeLabelSprite(text, color = "#e2e8f0", scaleX = 4.2, scaleY = 0.78) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 560; canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  ctx.font = "bold 28px -apple-system, sans-serif";
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.fillText(text, 280, 56);
+  const tex = new THREE.CanvasTexture(canvas);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+  sp.scale.set(scaleX, scaleY, 1);
+  return sp;
+}
+
+// -------- VIEW 1: PIPELINE --------
+const pipelineGroup = new THREE.Group();
+scene.add(pipelineGroup);
+
+const umaRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.6, 0.16, 16, 64),
+  new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.7, metalness: 0.5, roughness: 0.25 })
+);
+umaRing.position.set(-6.2, 0.2, 0);
+umaRing.rotation.y = Math.PI / 2;
+pipelineGroup.add(umaRing);
+
+const pleSlab = new THREE.Mesh(
+  new THREE.BoxGeometry(2.2, 0.45, 3.6),
+  new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x1e293b, emissiveIntensity: 0.4, metalness: 0.6, roughness: 0.3 })
+);
+pleSlab.position.set(-6.2, -1.65, 0);
+pipelineGroup.add(pleSlab);
+
+const gpuCores = [];
+const coreGeo = new THREE.BoxGeometry(0.46, 0.85, 0.46);
+for (let r = 0; r < 5; r++) {
+  for (let c = 0; c < 8; c++) {
+    const m = new THREE.Mesh(coreGeo, new THREE.MeshStandardMaterial({
+      color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55, metalness: 0.4, roughness: 0.2
+    }));
+    m.position.set(-1.5 + (c - 3.5) * 0.62, -0.4, (r - 2) * 0.62);
+    pipelineGroup.add(m);
+    gpuCores.push(m);
+  }
+}
+
+const expertNodes = [];
+const expGeo = new THREE.BoxGeometry(0.38, 0.55, 0.38);
+for (let i = 0; i < 16; i++) {
+  const ang = (i / 16) * Math.PI * 2;
+  const m = new THREE.Mesh(expGeo, new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x0f172a, emissiveIntensity: 0.3 }));
+  m.position.set(3.2, Math.sin(ang) * 1.9 + 0.5, Math.cos(ang) * 1.9);
+  pipelineGroup.add(m);
+  expertNodes.push(m);
+}
+
+const specRing = new THREE.Mesh(
+  new THREE.TorusKnotGeometry(0.85, 0.14, 64, 12),
+  new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.65 })
+);
+specRing.position.set(6.4, 0.5, 0);
+pipelineGroup.add(specRing);
+
+const packets = [];
+const pktGeo = new THREE.SphereGeometry(0.11, 10, 10);
+for (let i = 0; i < 42; i++) {
+  const m = new THREE.Mesh(pktGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  pipelineGroup.add(m);
+  packets.push({ mesh: m, t: i / 42, lane: (i % 5) - 2, speed: 0.16 + (i % 3) * 0.04 });
+}
+const pl1 = makeLabelSprite("128 GB UMA + Shared PLE", "#93c5fd"); pl1.position.set(-6.2, 3.2, 0); pipelineGroup.add(pl1);
+const pl2 = makeLabelSprite("40-Core Metal 4", "#38bdf8"); pl2.position.set(-1.5, 2.2, 0); pipelineGroup.add(pl2);
+const pl3 = makeLabelSprite("MoE Router (8 Active)", "#fbbf24"); pl3.position.set(3.2, 3.1, 0); pipelineGroup.add(pl3);
+const pl4 = makeLabelSprite("MTP / DSpark Spec", "#34d399"); pl4.position.set(6.4, 2.4, 0); pipelineGroup.add(pl4);
+
+// -------- VIEW 2: 3D PARETO --------
+const paretoGroup = new THREE.Group();
+paretoGroup.visible = false;
+scene.add(paretoGroup);
+
+function addRail(parent, a, b, color) {
+  const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]);
+  parent.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 })));
+}
+addRail(paretoGroup, [-3.6, -2.15, -3.6], [3.6, -2.15, -3.6], 0xfbbf24);
+addRail(paretoGroup, [-3.6, -2.15, -3.6], [-3.6, 4.6, -3.6], 0x34d399);
+addRail(paretoGroup, [-3.6, -2.15, -3.6], [-3.6, -2.15, 3.6], 0x38bdf8);
+
+const surfGeo = new THREE.PlaneGeometry(7.2, 7.2, 16, 16);
+surfGeo.rotateX(-Math.PI / 2);
+const posAttr = surfGeo.attributes.position;
+for (let i = 0; i < posAttr.count; i++) {
+  const vx = posAttr.getX(i), vz = posAttr.getZ(i);
+  const nx = (vx + 3.6) / 7.2, nz = (vz + 3.6) / 7.2;
+  posAttr.setY(i, -1.7 + 5.7 * Math.pow(0.5 * nx + 0.5 * nz, 1.25));
+}
+surfGeo.computeVertexNormals();
+paretoGroup.add(new THREE.Mesh(
+  surfGeo,
+  new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.35, transparent: true, opacity: 0.16, side: THREE.DoubleSide, wireframe: true })
+));
+
+const idealBeacon = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.42, 0),
+  new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.0, metalness: 0.6, roughness: 0.2 })
+);
+idealBeacon.position.set(3.3, 4.25, 3.3);
+paretoGroup.add(idealBeacon);
+const idealLbl = makeLabelSprite("IDEAL FRONTIER ★", "#fde68a", 3.4, 0.65);
+idealLbl.position.set(3.3, 4.95, 3.3);
+paretoGroup.add(idealLbl);
+
+const axX = makeLabelSprite("X: Fewer Tokens →", "#fbbf24"); axX.position.set(0.2, -2.55, -4.1); paretoGroup.add(axX);
+const axY = makeLabelSprite("Y: Accuracy (%) ↑", "#34d399"); axY.position.set(-4.3, 4.7, -3.6); paretoGroup.add(axY);
+const axZ = makeLabelSprite("Z: Decode tok/s ↗", "#38bdf8"); axZ.position.set(-4.2, -2.55, 0.2); paretoGroup.add(axZ);
+
+const paretoPointsGroup = new THREE.Group();
+paretoGroup.add(paretoPointsGroup);
+const paretoOrbs = [];
+
+function hashUnit(idx, salt) {
+  const x = Math.sin((idx + 1) * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function rebuildParetoPoints(scoreboard, rawPoints) {
+  while (paretoPointsGroup.children.length > 0) paretoPointsGroup.remove(paretoPointsGroup.children[0]);
+  paretoOrbs.length = 0;
+  const sb = scoreboard || [];
+  const rp = rawPoints || [];
+  const maxTok = Math.max(1200, ...sb.map(r => r.avg_total_tokens || 1000), ...rp.map(p => p.tok || 0));
+  const maxSpd = Math.max(80, ...sb.map(r => r.avg_tok_s || 60), ...rp.map(p => p.spd || 0));
+
+  if (rp.length) {
+    const passPts = [], failPts = [];
+    rp.forEach((p, idx) => {
+      const jx = (hashUnit(idx, 1) - 0.5) * 0.22;
+      const jy = hashUnit(idx, 2);
+      const jz = (hashUnit(idx, 3) - 0.5) * 0.22;
+      const px = 3.3 - 6.6 * Math.min(1, (p.tok || 0) / maxTok) + jx;
+      const py = p.ok ? (2.2 + jy * 1.8) : (-1.7 + jy * 1.2);
+      const pz = -3.3 + 6.6 * Math.min(1, (p.spd || 0) / maxSpd) + jz;
+      (p.ok ? passPts : failPts).push(new THREE.Vector3(px, py, pz));
+    });
+    if (passPts.length) {
+      paretoPointsGroup.add(new THREE.Points(
+        new THREE.BufferGeometry().setFromPoints(passPts),
+        new THREE.PointsMaterial({ color: 0x34d399, size: 0.14, transparent: true, opacity: 0.78 })
+      ));
+    }
+    if (failPts.length) {
+      paretoPointsGroup.add(new THREE.Points(
+        new THREE.BufferGeometry().setFromPoints(failPts),
+        new THREE.PointsMaterial({ color: 0xfb7185, size: 0.14, transparent: true, opacity: 0.78 })
+      ));
+    }
+  }
+
+  const byBench = {};
+  for (const row of sb) {
+    const x = 3.3 - 6.6 * Math.min(1, (row.avg_total_tokens || 0) / maxTok);
+    const y = -1.9 + 6.1 * ((row.accuracy_pct || 0) / 100.0);
+    const z = -3.3 + 6.6 * Math.min(1, (row.avg_tok_s || 0) / maxSpd);
+    const col = MODEL_COLORS[row.model] || 0xffffff;
+    if (!byBench[row.benchmark]) byBench[row.benchmark] = [];
+    byBench[row.benchmark].push({ x, y, z, row });
+
+    const sp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 24, 24),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9, metalness: 0.3, roughness: 0.2 })
+    );
+    sp.position.set(x, y, z);
+    paretoPointsGroup.add(sp);
+
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.52, 28),
+      new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+    );
+    halo.rotation.x = Math.PI / 2;
+    halo.position.set(x, -2.14, z);
+    paretoPointsGroup.add(halo);
+    paretoOrbs.push({ sp, halo, baseY: y });
+
+    addRail(paretoPointsGroup, [x, y, z], [x, -2.15, z], col);
+    const tag = makeLabelSprite(`${row.model} • ${row.benchmark} (${row.accuracy_pct}%)`, "#f8fafc", 3.6, 0.64);
+    tag.position.set(x, y + 0.62, z);
+    paretoPointsGroup.add(tag);
+  }
+
+  for (const bk of Object.keys(byBench)) {
+    const pts = byBench[bk];
+    if (pts.length >= 2) {
+      const lGeo = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p.x, p.y, p.z)));
+      paretoPointsGroup.add(new THREE.Line(lGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.75 })));
+    }
+  }
+}
+
+// -------- VIEW 3: SPEED ARENA --------
+const arenaGroup = new THREE.Group();
+arenaGroup.visible = false;
+scene.add(arenaGroup);
+
+function addAltPlane(parent, y, label, col) {
+  const g = new THREE.RingGeometry(6.8, 7.0, 64);
+  g.rotateX(Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.35 }));
+  m.position.y = y;
+  parent.add(m);
+  const sp = makeLabelSprite(label, col === 0x34d399 ? "#6ee7b7" : col === 0xfbbf24 ? "#fde68a" : "#93c5fd", 3.2, 0.6);
+  sp.position.set(-7.6, y + 0.15, 0);
+  parent.add(sp);
+}
+addAltPlane(arenaGroup, -2.15 + 2.2, "50 tok/s", 0x3b82f6);
+addAltPlane(arenaGroup, -2.15 + 4.4, "100 tok/s", 0x34d399);
+
+const arenaBarsGroup = new THREE.Group();
+arenaGroup.add(arenaBarsGroup);
+
+function rebuildSpeedArena(systems) {
+  while (arenaBarsGroup.children.length > 0) arenaBarsGroup.remove(arenaBarsGroup.children[0]);
+  const dec = (systems && systems.decode_workloads) || [];
+  const lla = (systems && systems.llama_cpp) || [];
+  if (!dec.length) return;
+
+  const models = ["qwen4", "swift-qwen4", "inkling"];
+  const workloads = ["prose_256", "code_512", "edit_burst", "json_tool", "sampled_code"];
+  const wlLabels = ["Prose", "Rust Code", "Code Edit", "JSON Tool", "Sampled"];
+  const maxTokS = Math.max(127, ...dec.map(r => r.tok_s || 0));
+
+  workloads.forEach((wl, wi) => {
+    const xBase = (wi - 2) * 2.8;
+    const wlTag = makeLabelSprite(wlLabels[wi], "#cbd5e1", 2.5, 0.5);
+    wlTag.position.set(xBase, -2.55, 4.4);
+    arenaBarsGroup.add(wlTag);
+
+    models.forEach((mk, mi) => {
+      const zBase = (mi - 1) * 2.8;
+      if (wi === 0) {
+        const mTag = makeLabelSprite(MODEL_LABELS[mk], mk === "qwen4" ? "#38bdf8" : mk === "swift-qwen4" ? "#34d399" : "#f472b6", 3.4, 0.62);
+        mTag.position.set(-7.4, -1.7, zBase);
+        arenaBarsGroup.add(mTag);
+      }
+
+      const sp = dec.find(r => r.model === mk && r.mode === "lunatic_spec" && r.workload === wl);
+      const pl = dec.find(r => r.model === mk && r.mode === "lunatic_plain" && r.workload === wl);
+      const lr = lla.find(l => l.model === mk) || {};
+      const ll = (lr.http_workloads || []).find(r => r.workload === wl);
+
+      const slots = [
+        { row: sp, dx: -0.46, col: MODEL_COLORS[mk], em: MODEL_COLORS[mk], tag: true },
+        { row: pl, dx: 0.0, col: 0x60a5fa, em: 0x1d4ed8, tag: false },
+        { row: ll, dx: 0.46, col: 0x64748b, em: 0x1e293b, tag: false }
+      ];
+      slots.forEach(s => {
+        if (!s.row || !s.row.tok_s) return;
+        const height = Math.max(0.25, (s.row.tok_s / maxTokS) * 5.2);
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.36, height, 0.36),
+          new THREE.MeshStandardMaterial({ color: s.col, emissive: s.em, emissiveIntensity: s.tag ? 0.85 : 0.45, metalness: 0.35, roughness: 0.2 })
+        );
+        mesh.position.set(xBase + s.dx, -2.15 + height / 2, zBase);
+        arenaBarsGroup.add(mesh);
+
+        if (s.tag) {
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          cap.position.set(xBase + s.dx, -2.15 + height + 0.05, zBase);
+          arenaBarsGroup.add(cap);
+          const spdTxt = ll && ll.tok_s ? `${s.row.tok_s.toFixed(0)} (${(s.row.tok_s/ll.tok_s).toFixed(1)}×)` : `${s.row.tok_s.toFixed(0)}`;
+          const tSp = makeLabelSprite(spdTxt, "#f8fafc", 2.2, 0.44);
+          tSp.position.set(xBase + s.dx, -2.15 + height + 0.42, zBase);
+          arenaBarsGroup.add(tSp);
+        }
+      });
+    });
+  });
+}
+
+// -------- VIEW 4: DSPARK M=3 FIX & SH_SB OVERFLOW --------
+const dsparkGroup = new THREE.Group();
+dsparkGroup.visible = false;
+scene.add(dsparkGroup);
+
+const dsparkBars = [
+  { label: "llama.cpp plain", tok: 14.65, col: 0x64748b, note: "14.7 t/s" },
+  { label: "llama.cpp DSpark", tok: 24.71, col: 0x94a3b8, note: "24.7 t/s" },
+  { label: "lunatic BROKEN DSpark", tok: 48.61, col: 0xfb7185, note: "48.6 t/s (0% acc)" },
+  { label: "lunatic plain", tok: 80.04, col: 0x38bdf8, note: "80.0 t/s" },
+  { label: "lunatic PR #43 FIXED", tok: 128.55, col: 0x34d399, note: "128.6 t/s (87.1% acc)" }
+];
+dsparkBars.forEach((b, idx) => {
+  const x = (idx - 2) * 2.55;
+  const h = (b.tok / 130) * 5.6;
+  const pillar = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, h, 1.1),
+    new THREE.MeshStandardMaterial({ color: b.col, emissive: b.col, emissiveIntensity: 0.65, metalness: 0.35, roughness: 0.2 })
+  );
+  pillar.position.set(x, -2.15 + h / 2, -1.2);
+  dsparkGroup.add(pillar);
+  const topLbl = makeLabelSprite(b.note, "#f8fafc", 3.0, 0.56);
+  topLbl.position.set(x, -2.15 + h + 0.48, -1.2);
+  dsparkGroup.add(topLbl);
+  const botLbl = makeLabelSprite(b.label, "#cbd5e1", 2.9, 0.52);
+  botLbl.position.set(x, -2.58, -0.3);
+  dsparkGroup.add(botLbl);
+});
+
+// 3D SH_SB shared-memory buffer strip at front (12 blocks x 16 sub-blocks = 192; first 8 = 128 safe, last 4 = 64 overflow!)
+const shsbCubes = [];
+for (let i = 0; i < 12; i++) {
+  const isOverflow = i >= 8;
+  const c = new THREE.Mesh(
+    new THREE.BoxGeometry(0.65, isOverflow ? 0.95 : 0.6, 0.7),
+    new THREE.MeshStandardMaterial({
+      color: isOverflow ? 0xfb7185 : 0x34d399,
+      emissive: isOverflow ? 0xe11d48 : 0x059669,
+      emissiveIntensity: isOverflow ? 0.9 : 0.45
+    })
+  );
+  c.position.set((i - 5.5) * 0.88, -1.55, 2.7);
+  dsparkGroup.add(c);
+  if (isOverflow) shsbCubes.push(c);
+}
+const shLbl1 = makeLabelSprite("gemv_kq.metal SH_SB = 128 safe slots (M=1,2)", "#6ee7b7", 5.2, 0.72);
+shLbl1.position.set(-1.6, -0.5, 2.7);
+dsparkGroup.add(shLbl1);
+const shLbl2 = makeLabelSprite("M=3 overflow (+64 sub-blocks) FIXED in PR #43", "#fda4af", 4.6, 0.72);
+shLbl2.position.set(3.6, -0.2, 2.7);
+dsparkGroup.add(shLbl2);
+
+// -------- VIEW 5: SILICON ROOF (422.9 GB/s) --------
+const siliconGroup = new THREE.Group();
+siliconGroup.visible = false;
+scene.add(siliconGroup);
+
+// Translucent 422.9 GB/s M4 Max ceiling slab
+const roofSlab = new THREE.Mesh(
+  new THREE.BoxGeometry(15.2, 0.08, 4.2),
+  new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45, transparent: true, opacity: 0.25 })
+);
+roofSlab.position.set(0, -2.15 + 5.6, 0);
+siliconGroup.add(roofSlab);
+const roofLbl = makeLabelSprite("M4 Max Streaming DRAM Ceiling: 422.9 GB/s", "#fde68a", 6.2, 0.8);
+roofLbl.position.set(0, -2.15 + 6.1, 0);
+siliconGroup.add(roofLbl);
+
+// Base M4 96 GB/s reference line
+addRail(siliconGroup, [-7.6, -2.15 + (96 / 422.9) * 5.6, 0.9], [7.6, -2.15 + (96 / 422.9) * 5.6, 0.9], 0x94a3b8);
+const baseLbl = makeLabelSprite("Base 10-Core M4 Limit (~96 GB/s — hid IQ4_XS stall)", "#94a3b8", 5.8, 0.7);
+baseLbl.position.set(0, -2.15 + (96 / 422.9) * 5.6 + 0.35, 1.4);
+siliconGroup.add(baseLbl);
+
+const siliconBarsGroup = new THREE.Group();
+siliconGroup.add(siliconBarsGroup);
+
+function rebuildSiliconRoof(gemvRows) {
+  while (siliconBarsGroup.children.length > 0) siliconBarsGroup.remove(siliconBarsGroup.children[0]);
+  const rows = gemvRows || [];
+  rows.forEach((r, idx) => {
+    const x = (idx - (rows.length - 1) / 2) * 2.1;
+    const h = (r.gb_s / 422.9) * 5.6;
+    const isStall = r.pct_roof < 35;
+    const col = isStall ? 0xf472b6 : r.pct_roof > 75 ? 0x34d399 : 0x38bdf8;
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.05, h, 1.05),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, metalness: 0.35, roughness: 0.2 })
+    );
+    mesh.position.set(x, -2.15 + h / 2, 0);
+    siliconBarsGroup.add(mesh);
+
+    const tSp = makeLabelSprite(`${r.gb_s} GB/s (${r.pct_roof}%)`, isStall ? "#fbcfe8" : "#f8fafc", 2.8, 0.52);
+    tSp.position.set(x, -2.15 + h + 0.45, 0);
+    siliconBarsGroup.add(tSp);
+
+    const bSp = makeLabelSprite(r.quant, isStall ? "#f472b6" : "#cbd5e1", 2.2, 0.48);
+    bSp.position.set(x, -2.58, 0.4);
+    siliconBarsGroup.add(bSp);
+  });
+}
+
+// ==================== VIEW & TOUR SWITCHING ====================
+function switchView(viewName, customCamera = null) {
+  currentView = viewName;
+  pipelineGroup.visible = (viewName === "pipeline");
+  paretoGroup.visible = (viewName === "pareto");
+  arenaGroup.visible = (viewName === "arena");
+  dsparkGroup.visible = (viewName === "dspark");
+  siliconGroup.visible = (viewName === "silicon");
+
+  ["pipeline", "pareto", "arena", "dspark", "silicon"].forEach(v => {
+    document.getElementById(`btn-view-${v}`).classList.toggle("active", v === viewName);
+  });
+
+  if (customCamera) {
+    targetTheta = customCamera.theta;
+    targetPhi = customCamera.phi;
+    targetRadius = customCamera.radius;
+    cameraLerpActive = true;
+  }
+
+  const leg = document.getElementById("stage-legend");
+  if (viewName === "arena") {
+    leg.innerHTML = `<span><span class="legend-dot" style="background:#38bdf8"></span>Left: lunatic-local Spec</span><span><span class="legend-dot" style="background:#60a5fa"></span>Center: lunatic Plain</span><span><span class="legend-dot" style="background:#64748b"></span>Right: llama.cpp 1.1.1</span><span class="mono" style="color:#fde68a;">Rings = 50 / 100 tok/s</span><span class="mono" style="color:#94a3b8;">Drag to orbit • Scroll to zoom</span>`;
+  } else if (viewName === "pareto") {
+    leg.innerHTML = `<span><span class="legend-dot" style="background:#fbbf24"></span>★ Ideal Frontier</span><span><span class="legend-dot" style="background:#38bdf8"></span>Qwen 4</span><span><span class="legend-dot" style="background:#34d399"></span>Swift Qwen 4 + PASS cloud (1,356 evals)</span><span><span class="legend-dot" style="background:#f472b6"></span>Inkling 2 Mini</span>`;
+  } else if (viewName === "dspark") {
+    leg.innerHTML = `<span><span class="legend-dot" style="background:#fb7185"></span>SH_SB M=3 Overflow (+64 sub-blocks)</span><span><span class="legend-dot" style="background:#34d399"></span>PR #43 Fixed: 128.6 t/s (87.1% accept)</span><span class="mono" style="color:#94a3b8;">Drag to orbit • Scroll to zoom</span>`;
+  } else if (viewName === "silicon") {
+    leg.innerHTML = `<span><span class="legend-dot" style="background:#fbbf24"></span>422.9 GB/s M4 Max Ceiling</span><span><span class="legend-dot" style="background:#34d399"></span>Q6_K / Q8_0 (&gt;78% roof)</span><span><span class="legend-dot" style="background:#f472b6"></span>IQ4_XS / Q5_K / NVFP4 Stall (&lt;28%)</span>`;
+  } else {
+    leg.innerHTML = `<span><span class="legend-dot" style="background:#60a5fa"></span>128 GB UMA + Shared PLE</span><span><span class="legend-dot" style="background:#38bdf8"></span>40-Core Metal 4</span><span><span class="legend-dot" style="background:#fbbf24"></span>MoE Active (8/256)</span><span><span class="legend-dot" style="background:#34d399"></span>MTP / DSpark Spec</span>`;
+  }
+}
+
+function selectStop(index, pushHash = true) {
+  currentStopIndex = Math.max(0, Math.min(TOUR_STOPS.length - 1, index));
+  const stop = TOUR_STOPS[currentStopIndex];
+
+  if (pushHash) {
+    history.replaceState(null, "", `#stop=${stop.slug}`);
+  }
+
+  document.querySelectorAll(".step-card").forEach((el, idx) => {
+    el.classList.toggle("active", idx === currentStopIndex);
+  });
+
+  document.getElementById("stop-tag").textContent = `TOUR STOP ${stop.num} OF ${TOUR_STOPS.length}`;
+  document.getElementById("stop-view-label").textContent = stop.viewLabel;
+  document.getElementById("stop-title").textContent = stop.title;
+  document.getElementById("stop-desc").textContent = stop.desc;
+  document.getElementById("stop-metrics").innerHTML = stop.metrics
+    .map(m => `<span class="metric-badge mono ${m.cls}">${esc(m.label)}</span>`)
+    .join("");
+
+  const cavBox = document.getElementById("caveat-box");
+  cavBox.style.display = stop.showCaveat ? "block" : "none";
+
+  document.getElementById("btn-prev-stop").disabled = (currentStopIndex === 0);
+  document.getElementById("btn-next-stop").disabled = (currentStopIndex === TOUR_STOPS.length - 1);
+
+  switchView(stop.view, stop.camera);
+}
+
+function resolveStopFromHash() {
+  const h = (location.hash || "").replace(/^#/, "");
+  const m = h.match(/stop=([a-z0-9_-]+)/i);
+  if (!m) return 0;
+  const val = m[1].toLowerCase();
+  const bySlug = TOUR_STOPS.findIndex(s => s.slug === val);
+  if (bySlug >= 0) return bySlug;
+  const num = parseInt(val, 10);
+  if (!isNaN(num) && num >= 1 && num <= TOUR_STOPS.length) return num - 1;
+  return 0;
+}
+
+// Render stepper once
+document.getElementById("stepper").innerHTML = TOUR_STOPS.map((s, idx) => `
+  <button class="step-card" data-stop-idx="${idx}">
+    <div class="step-hdr"><span>${s.num}. ${esc(s.shortTitle)}</span><span>→</span></div>
+    <div class="step-sum">${esc(s.viewLabel)}</div>
+  </button>
+`).join("");
+document.getElementById("stepper").addEventListener("click", e => {
+  const btn = e.target.closest(".step-card");
+  if (btn) selectStop(Number(btn.dataset.stopIdx), true);
+});
+
+document.getElementById("btn-prev-stop").onclick = () => selectStop(currentStopIndex - 1, true);
+document.getElementById("btn-next-stop").onclick = () => selectStop(currentStopIndex + 1, true);
+document.getElementById("btn-copy-stop-link").onclick = async () => {
+  const url = `${location.origin}${location.pathname}#stop=${TOUR_STOPS[currentStopIndex].slug}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast(`Copied deep-link: #stop=${TOUR_STOPS[currentStopIndex].slug}`);
+  } catch {
+    showToast(url);
+  }
+};
+
+document.getElementById("btn-toggle-caveat").onclick = () => {
+  const txt = document.getElementById("caveat-text");
+  const btn = document.getElementById("btn-toggle-caveat");
+  const open = txt.style.display === "block";
+  txt.style.display = open ? "none" : "block";
+  btn.textContent = open ? "▸ One-Paragraph Lab Caveat (click to expand)" : "▾ One-Paragraph Lab Caveat (click to collapse)";
+  btn.setAttribute("aria-expanded", String(!open));
+};
+
+["pipeline", "pareto", "arena", "dspark", "silicon"].forEach(v => {
+  document.getElementById(`btn-view-${v}`).onclick = () => switchView(v);
+});
+document.getElementById("btn-autorotate").onclick = () => {
+  autoRotate = !autoRotate;
+  document.getElementById("btn-autorotate").textContent = `Orbit: ${autoRotate ? "ON" : "OFF"}`;
+};
+
+document.getElementById("btn-copy-companion").onclick = async () => {
+  try {
+    if (!companionTextCache) {
+      const r = await fetch("./BENCHMARK_COMPANION.md");
+      if (!r.ok) throw new Error("fetch failed");
+      companionTextCache = await r.text();
+    }
+    await navigator.clipboard.writeText(companionTextCache);
+    showToast("Copied BENCHMARK_COMPANION.md! Paste into Claude / ChatGPT / Gemini.");
+  } catch {
+    window.open("./BENCHMARK_COMPANION.md", "_blank");
+    showToast("Opened BENCHMARK_COMPANION.md in a new tab for easy copy.");
+  }
+};
+
+document.getElementById("btn-copy-recipe").onclick = async () => {
+  const cmd = document.getElementById("recipe-cmd").textContent;
+  try {
+    await navigator.clipboard.writeText(cmd);
+    showToast("Copied launch recipe to clipboard!");
+  } catch {
+    showToast("Select & copy the command box above.");
+  }
+};
+
+window.addEventListener("hashchange", () => selectStop(resolveStopFromHash(), false));
+
+// ==================== RENDER SNAPSHOT TABLES ====================
+function renderSnapshot(data) {
+  snapshotData = data;
+  document.getElementById("caveat-text").textContent = data.experiment.single_caveat;
+
+  // Scoreboard
+  const sb = data.scoreboard || [];
+  document.getElementById("scoreboard-body").innerHTML = sb.map(r => {
+    const acc = r.base_accuracy_pct !== null && r.base_accuracy_pct !== undefined
+      ? `${r.accuracy_pct}% <span style="color:var(--muted);font-size:0.72rem">(base ${r.base_accuracy_pct}%)</span>`
+      : `${r.accuracy_pct}%`;
+    return `<tr>
+      <td><span class="pill ${esc(r.model)}" style="padding:2px 8px;font-size:0.73rem;">${esc(MODEL_LABELS[r.model] || r.model)}</span></td>
+      <td class="mono">${esc(r.benchmark)}</td>
+      <td class="num mono">${r.passed}/${r.total}</td>
+      <td class="num mono" style="font-weight:700;color:#fff;">${acc}</td>
+      <td class="num mono" style="color:#fbbf24;">${r.avg_reasoning_tokens}</td>
+      <td class="num mono">${r.avg_total_tokens}</td>
+      <td class="num mono" style="color:#38bdf8;">${r.avg_tok_s} t/s</td>
+      <td class="num mono">${r.avg_wall_sec}s</td>
+    </tr>`;
+  }).join("");
+
+  // Swift vs Qwen4 efficiency callouts
+  const q4Rows = sb.filter(r => r.model === "qwen4");
+  const swRows = sb.filter(r => r.model === "swift-qwen4");
+  let callouts = "";
+  swRows.forEach(sr => {
+    const qr = q4Rows.find(q => q.benchmark === sr.benchmark);
+    if (qr && qr.avg_total_tokens > 0) {
+      const pct = (100 * (qr.avg_total_tokens - sr.avg_total_tokens) / qr.avg_total_tokens).toFixed(1);
+      callouts += `<div class="swift-callout">⚡ <strong>Swift vs Qwen 4 (${esc(sr.benchmark)}):</strong> Swift uses <strong>${pct}% fewer tokens</strong> (${sr.avg_total_tokens} vs ${qr.avg_total_tokens}) • Accuracy: <strong>${sr.accuracy_pct}%</strong> vs ${qr.accuracy_pct}%</div>`;
+    }
+  });
+  document.getElementById("swift-callout").innerHTML = callouts;
+
+  // RULER
+  const ruler = data.ruler || [];
+  let rHtml = `<table><thead><tr><th>Model</th><th class="num">Prompt Tok</th><th class="num">Needles</th><th class="num">Prefill</th><th class="num">Decode</th><th class="num">Turn-2 TTFT</th></tr></thead><tbody>`;
+  ruler.forEach(rr => {
+    rHtml += `<tr>
+      <td><span class="pill ${esc(rr.model)}" style="padding:1px 7px;font-size:0.71rem;">${esc(MODEL_LABELS[rr.model] || rr.model)}</span></td>
+      <td class="num mono">${rr.actual_prompt_tokens.toLocaleString()}</td>
+      <td class="num mono">${rr.turn1_needles_found}/${rr.turn1_needles_total} ✓</td>
+      <td class="num mono">${rr.turn1_prefill_tok_s} t/s</td>
+      <td class="num mono">${rr.turn1_decode_tok_s} t/s</td>
+      <td class="num mono">${rr.turn2_cached_tokens > 0 ? rr.turn2_ttft_ms + " ms" : "503.1 s (miss)"}</td>
+    </tr>`;
+  });
+  rHtml += `</tbody></table>`;
+  document.getElementById("ruler-panel").innerHTML = rHtml;
+
+  // Parity
+  const ppl = data.parity_ppl.ppl;
+  const he = data.parity_ppl.humaneval_slices;
+  document.getElementById("parity-panel").innerHTML = `
+    <div>• <strong>HumanEval+ (n=50, T=0.0):</strong> Qwen 4 Spec <span class="mono">${he.qwen4_lunatic_spec50_plus_pct}% Plus (${he.qwen4_lunatic_spec50_base_pct}% Base)</span> vs llama.cpp 1.1.1 <span class="mono">${he.qwen4_llamacpp50_plus_pct}% Plus (${he.qwen4_llamacpp50_base_pct}% Base)</span> — <strong>${he.qwen4_lunatic_vs_llamacpp50_agreement}</strong> exact match.</div>
+    <div style="margin-top:4px;">• <strong>HumanEval+ (n=30, Spec vs Plain):</strong> <span class="mono">${he.qwen4_lunatic_spec30_plus_pct}%</span> vs <span class="mono">${he.qwen4_lunatic_plain30_plus_pct}%</span> (${he.qwen4_spec_vs_plain30_agreement} match).</div>
+    <div style="margin-top:4px;">• <strong>Inkling PPL Parity:</strong> <span class="mono">perf_inkling = ${ppl.inkling_lunatic_ppl}</span> vs <span class="mono">llama-perplexity = ${ppl.inkling_llamacpp_ppl}</span> (1.5% delta).</div>
+  `;
+
+  // GEMV roof bars
+  const gemv = data.gemv_roof || [];
+  document.getElementById("gemv-panel").innerHTML = gemv.map(g => {
+    const col = g.pct_roof > 75 ? "var(--emerald)" : g.pct_roof < 35 ? "var(--magenta)" : "var(--cyan)";
+    return `<div class="bar-group">
+      <div class="bar-lbl"><span class="mono">${esc(g.quant)}</span><span class="mono">${g.gb_s} GB/s (${g.pct_roof}%)</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${g.pct_roof}%;background:${col};"></div></div>
+    </div>`;
+  }).join("");
+
+  // Multi-slot + Ablations
+  const ms = data.systems.multislot || [];
+  document.getElementById("multislot-panel").innerHTML = `<table><thead><tr><th>Config</th><th class="num">Return TTFT</th><th class="num">Cached</th></tr></thead><tbody>` +
+    ms.map(m => `<tr><td class="mono">${esc(m.config)}</td><td class="num mono" style="color:${m.return_median_ttft_s < 1 ? "var(--emerald)" : "var(--red)"};font-weight:700;">${m.return_median_ttft_s} s</td><td class="num mono">${esc(m.cached_returns)}</td></tr>`).join("") +
+    `</tbody></table>`;
+
+  const abls = data.systems.ablations || [];
+  document.getElementById("systems-panel").innerHTML = `<div style="font-size:0.75rem;color:#fde68a;font-weight:700;margin-bottom:4px;">Interleaved A-B-B-A Ablations:</div>` +
+    abls.map(a => {
+      const d = a.delta_pct || 0;
+      const cls = d > 1.5 ? "ab-pos" : d < -1.5 ? "ab-neg" : "ab-neu";
+      return `<span class="ab-badge ${cls} mono">${esc(a.name.split(":")[0])}: ${d >= 0 ? "+" : ""}${d}%</span>`;
+    }).join("");
+
+  // Upstream PRs
+  document.getElementById("prs-panel").innerHTML = (data.prs || []).map(p =>
+    `<div style="margin-top:5px;">• <a href="${esc(p.url)}" target="_blank" rel="noopener"><strong>PR #${p.number}</strong></a>: ${esc(p.title)}</div>`
+  ).join("");
+
+  // Build 3D views
+  rebuildParetoPoints(sb, data.raw_points || []);
+  rebuildSpeedArena(data.systems);
+  rebuildSiliconRoof(gemv);
+}
+
+// ==================== ANIMATION LOOP ====================
+let lastT = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  if (cameraLerpActive) {
+    orbitTheta += (targetTheta - orbitTheta) * Math.min(1, dt * 4.5);
+    orbitPhi += (targetPhi - orbitPhi) * Math.min(1, dt * 4.5);
+    orbitRadius += (targetRadius - orbitRadius) * Math.min(1, dt * 4.5);
+    if (Math.abs(targetTheta - orbitTheta) < 0.01 && Math.abs(targetRadius - orbitRadius) < 0.05) {
+      cameraLerpActive = false;
+    }
+  } else if (autoRotate && !isDragging) {
+    orbitTheta += dt * 0.14;
+  }
+
+  camera.position.x = orbitRadius * Math.sin(orbitPhi) * Math.sin(orbitTheta);
+  camera.position.y = orbitRadius * Math.cos(orbitPhi) + 1.0;
+  camera.position.z = orbitRadius * Math.sin(orbitPhi) * Math.cos(orbitTheta);
+  camera.lookAt(0, 0.3, 0);
+
+  const t = now * 0.001;
+  gpuCores.forEach((m, idx) => {
+    const wave = 0.5 + 0.5 * Math.sin(t * 3.2 + idx * 0.35);
+    m.scale.y = 0.55 + wave * 1.1;
+    m.position.y = -0.7 + m.scale.y * 0.42;
+    m.material.emissiveIntensity = 0.3 + wave * 0.65;
+  });
+  umaRing.rotation.z += dt * 0.55;
+  specRing.rotation.x += dt * 0.75;
+  specRing.rotation.y += dt * 0.95;
+
+  const activeStart = Math.floor(t * 3.0) % 16;
+  expertNodes.forEach((m, idx) => {
+    const active = ((idx - activeStart + 16) % 16) % 2 === 0;
+    m.material.color.setHex(active ? 0xfbbf24 : 0x334155);
+    m.material.emissive.setHex(active ? 0xd97706 : 0x0f172a);
+    m.material.emissiveIntensity = active ? 0.95 : 0.2;
+    m.scale.setScalar(active ? 1.2 : 0.92);
+  });
+
+  packets.forEach(p => {
+    p.t = (p.t + dt * p.speed * 1.5) % 1.0;
+    const x = -6.2 + p.t * 14.8;
+    p.mesh.position.set(x, 0.25 + Math.sin(p.t * Math.PI) * 0.85 + Math.sin(t * 4 + p.lane) * 0.15, p.lane * 0.45);
+    p.mesh.material.color.setHex(p.t > 0.72 ? 0x34d399 : 0x38bdf8);
+  });
+
+  shsbCubes.forEach((c, idx) => {
+    c.scale.y = 0.9 + 0.28 * Math.sin(t * 4.5 + idx);
+  });
+
+  idealBeacon.rotation.y += dt * 1.1;
+  idealBeacon.position.y = 4.25 + Math.sin(t * 2.0) * 0.14;
+  paretoOrbs.forEach((o, i) => {
+    o.sp.position.y = o.baseY + Math.sin(t * 2.2 + i) * 0.08;
+    const s = 1.0 + 0.12 * Math.sin(t * 3.0 + i);
+    o.halo.scale.set(s, s, 1);
+  });
+  starField.rotation.y += dt * 0.015;
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+
+// Boot
+fetch("./data/snapshot.json")
+  .then(r => r.json())
+  .then(data => {
+    renderSnapshot(data);
+    selectStop(resolveStopFromHash(), false);
+  })
+  .catch(err => {
+    document.getElementById("stop-title").textContent = "Failed to load snapshot.json";
+    document.getElementById("stop-desc").textContent = String(err);
+  });
+</script>
+</body>
+</html>
