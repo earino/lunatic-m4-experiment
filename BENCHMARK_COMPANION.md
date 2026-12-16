@@ -85,15 +85,12 @@ Deliver **one crisp, honest caveat block right at the start** of the conversatio
     - **Decode speed:** `~55 tok/s` (broken) / `80.04 tok/s` (plain) → **`128.55 tok/s` (`1.61×` plain, `~5.2×` `llama.cpp` DSpark)**.
   - Four upstream PRs landed directly from this testing: **[PR #42](https://github.com/lunaroute/lunatic-local/pull/42)** (the M4 Max benchmark doc/recipe), **[PR #43](https://github.com/lunaroute/lunatic-local/pull/43)** (Inkling DSpark `M=3` `SH_SB` fix), **[PR #44](https://github.com/lunaroute/lunatic-local/pull/44)** (clean HTTP 400 when `prompt_tokens > --ctx` instead of empty 200 or an Inkling panic), and **[PR #47](https://github.com/lunaroute/lunatic-local/pull/47)** (Metal 4 Q8/KQ/MoE GEMV optimizations + `gemv_l4t` odd-`n_blocks` and Inkling `1.5 GiB` prefix-cache bug fixes).
 
-### Stop 5 — The Unclaimed Speed Waiting on 40 Cores
-- **3D View:** `https://earino.github.io/lunatic-m4-experiment/#stop=silicon` *(3D GEMV Bandwidth Roof vs `422.9 GB/s` M4 Max Ceiling)*
+### Stop 5 — The Microbenchmark Trap — and Where the Real Speed Was Hiding
+- **3D View:** `https://earino.github.io/lunatic-m4-experiment/#stop=silicon` *(3D GEMV Bandwidth Roof & Warm vs Cold DVFS Check)*
 - **Story Beats:**
-  - Here's the coolest forward-looking discovery from `metal_m4_bench`:
-  - M4 Max's raw GPU streaming DRAM ceiling is **`422.9 GB/s`**.
-  - On decode GEMV, `Q6_K` already screams at **`348.0 GB/s` (`82.3%` of roof)** and `Q8_0` hits **`332.7 GB/s` (`78.7%`)**.
-  - Meanwhile **`IQ4_XS` stalls at `116.9 GB/s` (`27.6%`)**, `Q5_K` at `116.4 GB/s` (`27.5%`), and `NVFP4` at `97.4 GB/s` (`23.0%`).
-  - **Why was nobody noticing this?** On a 10-core base M4 (`~96 GB/s` memory bus), `117 GB/s` completely saturates DRAM, so the kernel looked 100% optimal! Scale up to a 40-core M4 Max (`422.9 GB/s`), and an occupancy/dequant ceiling shows right up.
-  - Translation: `lunatic-local` was already beating `llama.cpp` by `1.2×–5.3×`, and tuning specifically for 40-core Max silicon immediately unlocked **[PR #47](https://github.com/lunaroute/lunatic-local/pull/47)** (tested head-to-head via interleaved `A1-B1-B2-A2` against `origin/main` `917b3f8`):
+  - Wait—our first `metal_m4_bench` run flashed a dramatic red herring: `IQ4_XS` appeared stuck at `116.9 GB/s` (`27.6%` of M4 Max's DRAM ceiling) and `NVFP4` at `97.4 GB/s` (`23.0%`), while `Q6_K` (`348.0 GB/s`) and `Q8_0` (`332.7 GB/s`) flew. For a moment we wondered if 4-bit lookup dequant was throttling on 40 cores (since a 10-core `~96 GB/s` base M4 wouldn't show a sub-120 GB/s ceiling).
+  - **What actually happened when we tested that hypothesis?** Trying to "optimize" `IQ4_XS` and `NVFP4` dequant tables actually made them slower—and re-running `metal_m4_bench` warm caught the real culprit: `metal_m4_bench.rs` allocates `71.3 MB` on CPU right before `IQ4_XS` (letting M4 Max's GPU drop to idle P-state) and runs only `2` warmup iterations (`<1.2 ms`) before timing `10` iterations. Once the GPU clock boosted, **`IQ4_XS` hit `436.5 GB/s` (`100.7%` of the `433.5 GB/s` DRAM streaming ceiling)** and **`NVFP4` hit `395.1 GB/s` (`91.1%`)**! *(Repeating a single `55–71 MB` matrix back-to-back also catches partial System-Level Cache residency, pushing `Q8_0` to `482.2 GB/s` and `Q6_K` up to `405.8–552.2 GB/s` across warm runs.)*
+  - **Where the real speed actually lived:** Switching from synthetic single-matrix microbenchmarks to full 40-layer Qwen 4 GPU profiling exposed the *real* bottlenecks and produced **[PR #47](https://github.com/lunaroute/lunatic-local/pull/47)** (tested head-to-head via interleaved `A1-B1-B2-A2` against `origin/main` `917b3f8`):
     - **Qwen 4 default MTP decode:** **`+8.3%`** end-to-end (`125.74 → 136.22 tok/s`, `parity=true`, exact text).
     - **Qwen 4 `M=8` verify:** **`+7.5%`** step throughput (`33.33 → 31.00 ms` / `240.03 → 258.14 tok/s`), led by **`gemv_q8` `-27.2%`** (`8.14 → 5.92 ms`), **`kq_dense` `-13.8%`** (`6.37 → 5.49 ms`), and **`exps_down` `-2.4%`** (`5.32 → 5.19 ms`).
     - **Swift Qwen 4 default MTP decode:** **`+3.5%`** (`121.16 → 125.38 tok/s`) while flipping `parity=false → parity=true`.
@@ -180,14 +177,14 @@ Use only these verified numbers when answering questions.
 
 ### 3. M4 Max Silicon Ceiling (`metal_m4_bench`) & `A-B-B-A` Ablations
 - **Raw Silicon Roofs:** `422.9 GB/s` DRAM streaming ceiling, `13.55 TFLOPS` BF16 `simdgroup_matrix` ceiling, `107.52 GiB` Metal recommended working set, `1,200` barrier-chained dispatches in `2.139 ms` (`1.78 µs/dispatch`), zero-copy `.qsc` mmap verified (`MTLBuffer ptr == mmap ptr`), `142 pass / 0 fail` workspace tests.
-- **Decode GEMV Bandwidth (`32768×4096` / `16384×4096`):**
-  - `Q6_K`: **`348.0 GB/s`** (`82.3%`)
-  - `Q8_0`: **`332.7 GB/s`** (`78.7%`)
-  - `Q4_K`: **`247.2 GB/s`** (`58.5%`)
-  - `IQ3_XXS`: **`200.1 GB/s`** (`47.3%`)
-  - `IQ4_XS`: **`116.9 GB/s`** (`27.6%`)
-  - `Q5_K`: **`116.4 GB/s`** (`27.5%`)
-  - `NVFP4`: **`97.4 GB/s`** (`23.0%`)
+- **Decode GEMV Bandwidth — Warm Boosted Run (`32768×4096` / `16384×4096` vs `433.5 GB/s` DRAM ceiling):**
+  - `Q8_0`: **`482.2 GB/s`** (`111.2%` w/ partial SLC residency)
+  - `IQ4_XS`: **`436.5 GB/s`** (`100.7%` of DRAM roof; `116.9 GB/s` / `27.6%` when caught at idle clock after only 2 warmup iters!)
+  - `NVFP4`: **`395.1 GB/s`** (`91.1%`; `97.4 GB/s` / `23.0%` cold-clock)
+  - `Q4_K`: **`384.0 GB/s`** (`88.6%`)
+  - `Q5_K`: **`348.5 GB/s`** (`80.4%`)
+  - `IQ3_XXS`: **`277.6 GB/s`** (`64.1%`)
+  - `Q6_K`: **`276.9 GB/s`** (`63.9%` in that pass; `348.0–552.2 GB/s` across runs depending on DVFS + SLC residency)
 - **Prefill GEMM (`12288×512×2048` `Q8_0`):** `BM=64, BN=128` (2 WGs/core) hits **`12.63 TFLOPS`** vs `BM=64, BN=64` (`11.10 TFLOPS`).
 - **Interleaved `A-B-B-A` Ablations:**
   - Qwen 4 `pp~2048` `v0.4.8` vs `main` (PR `#32` 32-tok MoE tiles): `1,129.3 → 1,350.0 t/s` (**`+19.54%`**)
@@ -227,5 +224,5 @@ Use only these verified numbers when answering questions.
   - Inkling 2 Mini: `perf_inkling` **`4.5997`** vs `llama-perplexity` **`4.5302`** (`1.5%` delta; `llama-server 1.1.1` ignored `--reasoning off` on Inkling's `<|content_thinking|>` template, making PPL the clean parity anchor).
   - Qwen 4: `perf_qwen4` (`0..1024` cumulative) `6.5799` vs `llama-perplexity` (`512..1024` conditioned) `5.8154`.
 - **API Surfaces Verified (HTTP 200 across all 3 models):** `/v1/models`, `/v1/responses`, `/v1/messages`, `/v1/decisions`, `/v1/systemone`.
-- **Upstream `v0.4.9`–`v0.4.10` (`917b3f8`) Context:** Upstream already landed grow-on-demand `--slots` memory (`#36`), `max_tokens` clamp + `WorkerActiveGuard` (`#37`), Inkling tool/thinking parser (`#38`), and Flint Metal `IQ2_XXS`/`Q4_K`/`Q5_K` tweaks (`#41`). Follow-up PRs cover: `gemv_l4t.metal` + Q8/KQ/MoE 40-core Metal 4 tuning & Inkling `1.5 GiB` prefix-cache fix (PR `#47`), Inkling DSpark `M=3` `SH_SB` fix (PR `#43`), and prompt context-overflow HTTP 400 validation (PR `#44`). Remaining open headroom: `gemv_l4t.metal` / `NVFP4` raw single-matrix DRAM streaming ceiling on 40-core M4 Max (`116.9 GB/s` / `97.4 GB/s` vs `422.9 GB/s`).
+- **Upstream `v0.4.9`–`v0.4.10` (`917b3f8`) Context:** Upstream already landed grow-on-demand `--slots` memory (`#36`), `max_tokens` clamp + `WorkerActiveGuard` (`#37`), Inkling tool/thinking parser (`#38`), and Flint Metal `IQ2_XXS`/`Q4_K`/`Q5_K` tweaks (`#41`). Follow-up PRs cover: Q8/KQ/MoE 40-core Metal 4 tuning + `gemv_l4t.metal` odd-`n_blocks` & Inkling `1.5 GiB` prefix-cache fixes (PR `#47`), Inkling DSpark `M=3` `SH_SB` fix (PR `#43`), and prompt context-overflow HTTP 400 validation (PR `#44`). Single-matrix `IQ4_XS` (`436.5 GB/s`) and `NVFP4` (`395.1 GB/s`) kernels already saturate M4 Max DRAM when warm; real-world headroom lives in full 40-layer graph dispatch/occupancy (`~243–250 GB/s` net active MoE decode throughput, where PR `#47` just delivered `+7.5%–8.3%`).
 - **macOS 27.2 Build Note:** With Xcode 16.4 + macOS 27.2, source builds need `Rust 1.100.1+` and `DEVELOPER_DIR=/Library/Developer/CommandLineTools MACOSX_DEPLOYMENT_TARGET=15.0`.

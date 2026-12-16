@@ -683,12 +683,12 @@ const TOUR_STOPS = [
     view: "silicon",
     viewLabel: "3D Silicon Bandwidth Roof",
     camera: { theta: 0.48, phi: 1.02, radius: 16.2 },
-    title: "Stop 5: The Unclaimed Speed Waiting on 40 GPU Cores",
-    desc: "Raw hardware roof checks showed Q6_K GEMV hitting 348.0 GB/s (82.3% of M4 Max's 422.9 GB/s DRAM ceiling) while IQ4_XS stalled at 116.9 GB/s (27.6%) and NVFP4 at 97.4 GB/s (23.0%). Using that map, PR #47 tuned Q8 40-core dispatch & SLM, added a K=256 half-warp Q6_K path, and shrunk MoE SLM—delivering +8.3% Qwen 4 default MTP decode (125.7 → 136.2 tok/s), +7.5% M=8 verify (-27.2% gemv_q8, -13.8% kq_dense), plus odd-n_blocks & 1.5 GiB prefix-cache fixes.",
+    title: "Stop 5: The Microbenchmark Trap & Real PR #47 Wins",
+    desc: "Our first 2-warmup microbenchmark showed IQ4_XS at 116.9 GB/s (27.6%) and NVFP4 at 97.4 GB/s (23.0%)—a cold-GPU DVFS artifact! Warmed up, IQ4_XS saturates M4 Max at 436.5 GB/s (100.7%) and NVFP4 hits 395.1 GB/s (91.1%). Profiling the real 40-layer Qwen 4 graph exposed the true wins in PR #47: +8.3% default MTP decode (125.7 → 136.2 tok/s), +7.5% M=8 verify (-27.2% gemv_q8, -13.8% kq_dense), plus odd-n_blocks & 1.5 GiB prefix-cache fixes.",
     metrics: [
       { label: "PR #47: +8.3% Qwen4 spec (136.2 t/s)", cls: "emerald" },
       { label: "gemv_q8 -27.2% • kq_dense -13.8%", cls: "gold" },
-      { label: "Raw IQ4_XS roof: 116.9 GB/s (27.6%)", cls: "magenta" }
+      { label: "Warm IQ4_XS: 436.5 GB/s (100.7% roof)", cls: "emerald" }
     ],
     showCaveat: false
   },
@@ -1186,16 +1186,16 @@ const roofSlab = new THREE.Mesh(
   new THREE.BoxGeometry(15.2, 0.08, 4.2),
   new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45, transparent: true, opacity: 0.25 })
 );
-roofSlab.position.set(0, -2.15 + 5.6, 0);
+roofSlab.position.set(0, -2.15 + (433.5 / 485) * 5.6, 0);
 siliconGroup.add(roofSlab);
-const roofLbl = makeLabelSprite("M4 Max Streaming DRAM Ceiling: 422.9 GB/s", "#fde68a", 6.2, 0.8);
-roofLbl.position.set(0, -2.15 + 6.1, 0);
+const roofLbl = makeLabelSprite("M4 Max Streaming DRAM Roof: 433.5 GB/s", "#fde68a", 6.2, 0.8);
+roofLbl.position.set(0, -2.15 + (433.5 / 485) * 5.6 + 0.5, 0);
 siliconGroup.add(roofLbl);
 
-// Base M4 96 GB/s reference line
-addRail(siliconGroup, [-7.6, -2.15 + (96 / 422.9) * 5.6, 0.9], [7.6, -2.15 + (96 / 422.9) * 5.6, 0.9], 0x94a3b8);
-const baseLbl = makeLabelSprite("Base 10-Core M4 Limit (~96 GB/s — hid IQ4_XS stall)", "#94a3b8", 5.8, 0.7);
-baseLbl.position.set(0, -2.15 + (96 / 422.9) * 5.6 + 0.35, 1.4);
+// Cold-clock 2-warmup DVFS artifact line (~115 GB/s)
+addRail(siliconGroup, [-7.6, -2.15 + (115 / 485) * 5.6, 0.9], [7.6, -2.15 + (115 / 485) * 5.6, 0.9], 0xf472b6);
+const baseLbl = makeLabelSprite("Cold DVFS Trap (~115 GB/s — 2-iter idle-clock artifact)", "#fbcfe8", 6.2, 0.7);
+baseLbl.position.set(0, -2.15 + (115 / 485) * 5.6 + 0.35, 1.4);
 siliconGroup.add(baseLbl);
 
 const siliconBarsGroup = new THREE.Group();
@@ -1206,9 +1206,9 @@ function rebuildSiliconRoof(gemvRows) {
   const rows = gemvRows || [];
   rows.forEach((r, idx) => {
     const x = (idx - (rows.length - 1) / 2) * 2.1;
-    const h = (r.gb_s / 422.9) * 5.6;
-    const isStall = r.pct_roof < 35;
-    const col = isStall ? 0xf472b6 : r.pct_roof > 75 ? 0x34d399 : 0x38bdf8;
+    const h = (r.gb_s / 485) * 5.6;
+    const high = r.pct_roof >= 80;
+    const col = high ? 0x34d399 : 0x38bdf8;
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(1.05, h, 1.05),
       new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, metalness: 0.35, roughness: 0.2 })
@@ -1216,11 +1216,11 @@ function rebuildSiliconRoof(gemvRows) {
     mesh.position.set(x, -2.15 + h / 2, 0);
     siliconBarsGroup.add(mesh);
 
-    const tSp = makeLabelSprite(`${r.gb_s} GB/s (${r.pct_roof}%)`, isStall ? "#fbcfe8" : "#f8fafc", 2.8, 0.52);
+    const tSp = makeLabelSprite(`${r.gb_s} GB/s (${r.pct_roof}%)`, high ? "#a7f3d0" : "#f8fafc", 2.8, 0.52);
     tSp.position.set(x, -2.15 + h + 0.45, 0);
     siliconBarsGroup.add(tSp);
 
-    const bSp = makeLabelSprite(r.quant, isStall ? "#f472b6" : "#cbd5e1", 2.2, 0.48);
+    const bSp = makeLabelSprite(r.quant, high ? "#34d399" : "#cbd5e1", 2.2, 0.48);
     bSp.position.set(x, -2.58, 0.4);
     siliconBarsGroup.add(bSp);
   });
@@ -1254,7 +1254,7 @@ function switchView(viewName, customCamera = null) {
   } else if (viewName === "dspark") {
     leg.innerHTML = `<span><span class="legend-dot" style="background:#fb7185"></span>SH_SB M=3 Overflow (+64 sub-blocks)</span><span><span class="legend-dot" style="background:#34d399"></span>PR #43 Fixed: 128.6 t/s (87.1% accept)</span><span class="mono" style="color:#94a3b8;">Drag to orbit • Scroll to zoom</span>`;
   } else if (viewName === "silicon") {
-    leg.innerHTML = `<span><span class="legend-dot" style="background:#fbbf24"></span>422.9 GB/s M4 Max Ceiling</span><span><span class="legend-dot" style="background:#34d399"></span>Q6_K / Q8_0 (&gt;78% roof)</span><span><span class="legend-dot" style="background:#f472b6"></span>IQ4_XS / Q5_K / NVFP4 Stall (&lt;28%)</span>`;
+    leg.innerHTML = `<span><span class="legend-dot" style="background:#fbbf24"></span>433.5 GB/s M4 Max DRAM Roof</span><span><span class="legend-dot" style="background:#34d399"></span>Warm GEMV ≥80% Roof (IQ4_XS 100.7%, NVFP4 91.1%)</span><span><span class="legend-dot" style="background:#f472b6"></span>Cold DVFS Trap (~115 GB/s w/ 2-iter warmup)</span>`;
   } else {
     leg.innerHTML = `<span><span class="legend-dot" style="background:#60a5fa"></span>128 GB UMA + Shared PLE</span><span><span class="legend-dot" style="background:#38bdf8"></span>40-Core Metal 4</span><span><span class="legend-dot" style="background:#fbbf24"></span>MoE Active (8/256)</span><span><span class="legend-dot" style="background:#34d399"></span>MTP / DSpark Spec</span>`;
   }
@@ -1447,7 +1447,7 @@ function renderSnapshot(data) {
     const col = g.pct_roof > 75 ? "var(--emerald)" : g.pct_roof < 35 ? "var(--magenta)" : "var(--cyan)";
     return `<div class="bar-group">
       <div class="bar-lbl"><span class="mono">${esc(g.quant)}</span><span class="mono">${g.gb_s} GB/s (${g.pct_roof}%)</span></div>
-      <div class="bar-track"><div class="bar-fill" style="width:${g.pct_roof}%;background:${col};"></div></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, g.pct_roof)}%;background:${col};"></div></div>
     </div>`;
   }).join("");
 
